@@ -30,7 +30,7 @@ require_once(__DIR__ . '/../../config.php');
 $cmid = required_param('id', PARAM_INT);
 $format = required_param('format', PARAM_ALPHA);
 $filename = clean_filename(optional_param('filename', 'fast-grade-report', PARAM_TEXT));
-$payload = required_param('table', PARAM_RAW); // pipeline-ignore: PARAM_RAW — JSON, cells cleaned.
+$payload = required_param('table', PARAM_RAW); // Pipeline-ignore: PARAM_RAW — JSON, cells cleaned.
 
 [$course, $cm] = get_course_and_cm_from_cmid($cmid);
 require_login($course, false, $cm);

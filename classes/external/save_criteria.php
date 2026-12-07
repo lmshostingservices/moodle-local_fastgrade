@@ -41,7 +41,7 @@ class save_criteria extends external_api {
             [
             'cmid' => new external_value(PARAM_INT, 'cmid'),
             'kind' => new external_value(PARAM_ALPHANUMEXT, 'kind'),
-            'data' => new external_value(PARAM_RAW, 'data'), // pipeline-ignore: PARAM_RAW — JSON, cleaned.
+            'data' => new external_value(PARAM_RAW, 'data'), // Pipeline-ignore: PARAM_RAW — JSON, cleaned.
             ]
         );
     }

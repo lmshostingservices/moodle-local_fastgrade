@@ -40,7 +40,7 @@ class release extends external_api {
         return new external_function_parameters(
             [
             'cmid' => new external_value(PARAM_INT, 'cmid'),
-            'data' => new external_value(PARAM_RAW, 'data'), // pipeline-ignore: PARAM_RAW — JSON, cleaned.
+            'data' => new external_value(PARAM_RAW, 'data'), // Pipeline-ignore: PARAM_RAW — JSON, cleaned.
             ]
         );
     }

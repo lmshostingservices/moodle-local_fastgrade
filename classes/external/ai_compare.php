@@ -42,7 +42,7 @@ class ai_compare extends external_api {
         return new external_function_parameters([
             'cmid' => new external_value(PARAM_INT, 'Course module id'),
             'userid' => new external_value(PARAM_INT, 'Student'),
-            'data' => new external_value(PARAM_RAW, 'JSON'), // pipeline-ignore: PARAM_RAW — JSON, cleaned.
+            'data' => new external_value(PARAM_RAW, 'JSON'), // Pipeline-ignore: PARAM_RAW — JSON, cleaned.
         ]);
     }
 

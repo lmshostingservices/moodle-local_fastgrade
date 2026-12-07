@@ -41,7 +41,7 @@ class report_views extends external_api {
             [
             'cmid' => new external_value(PARAM_INT, 'cmid'),
             'action' => new external_value(PARAM_ALPHANUMEXT, 'action'),
-            'data' => new external_value(PARAM_RAW, 'data', VALUE_DEFAULT, ''), // pipeline-ignore: PARAM_RAW — JSON, cleaned.
+            'data' => new external_value(PARAM_RAW, 'data', VALUE_DEFAULT, ''), // Pipeline-ignore: PARAM_RAW — JSON, cleaned.
             ]
         );
     }

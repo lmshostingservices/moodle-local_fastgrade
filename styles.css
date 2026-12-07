@@ -6,7 +6,7 @@
 /* ---------- Tokens ---------- */
 /* Theme shield: neutral baseline for Fast Grade buttons and links. */
 :not(#fg-shield) :where(button[class*="fg-"], a[class*="fg-"], [role="tab"][class*="fg-"], [role="button"][class*="fg-"],
-        label[class*="fg-"], summary[class*="fg-"]) {
+label[class*="fg-"], summary[class*="fg-"]) {
     font: inherit;
     letter-spacing: inherit;
     text-transform: none;
@@ -25,7 +25,7 @@
     border: 0;
 }
 :not(#fg-shield) :where(button[class*="fg-"], a[class*="fg-"], [role="tab"][class*="fg-"], [role="button"][class*="fg-"],
-        summary[class*="fg-"]):focus-visible {
+summary[class*="fg-"]):focus-visible {
     outline: 2px solid #0e88ff;
     outline-offset: 2px;
 }
@@ -34,7 +34,7 @@
     --fg-font: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
     --fg-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
     --fg-bg: #f5f6f8;
-    --fg-surface: #ffffff;
+    --fg-surface: #fff;
     --fg-surface-2: #f2f4f7;
     --fg-surface-3: #e9edf2;
     --fg-border: #e4e7ec;
@@ -55,7 +55,7 @@
     --fg-green-soft: #ecfdf3;
     --fg-blue: #0e88ff;
     --fg-blue-soft: #e8f3ff;
-    --fg-page: #ffffff;
+    --fg-page: #fff;
     --fg-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
     --fg-shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
     --fg-shadow-md: 0 8px 24px -6px rgba(16, 24, 40, 0.16), 0 2px 6px rgba(16, 24, 40, 0.06);
@@ -224,7 +224,7 @@
     text-decoration: none;
     white-space: nowrap;
     box-shadow: var(--fg-shadow-sm);
-    transition: background 0.12s, border-color 0.12s, box-shadow 0.12s, transform 0.06s;
+    transition: background 0.12s, border-color 0.12s, box-shadow 0.12s, transform 0.1s;
 }
 :not(#fg-shield) .fg-btn:hover {
     background: var(--fg-surface-2);
@@ -369,9 +369,10 @@
 :not(#fg-shield) .fg-input.is-num {
     width: 90px;
 }
-:not(#fg-shield) .is-invalid {
-    border-color: var(--fg-amber) !important;
-    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.25) !important;
+/* The doubled :not(#fg-shield) outranks every other rule here (and the theme's) without !important. */
+:not(#fg-shield):not(#fg-shield) .is-invalid {
+    border-color: var(--fg-amber);
+    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.25);
 }
 :not(#fg-shield) .fg-chip {
     display: inline-flex;
@@ -712,12 +713,12 @@
 :not(#fg-shield) .fg-classic {
     margin-right: 4px;
 }
-:not(#fg-shield) .fg-app.hide-status .fg-status-strip > :not(.fg-integrity),
-:not(#fg-shield) .fg-app.hide-progress .fg-progress,
-:not(#fg-shield) .fg-app.hide-integrity .fg-integrity,
-:not(#fg-shield) .fg-app.hide-notes .fg-notes-tab,
-:not(#fg-shield) .fg-app.hide-bank .fg-bank-tab {
-    display: none !important;
+:not(#fg-shield):not(#fg-shield) .fg-app.hide-status .fg-status-strip > :not(.fg-integrity),
+:not(#fg-shield):not(#fg-shield) .fg-app.hide-progress .fg-progress,
+:not(#fg-shield):not(#fg-shield) .fg-app.hide-integrity .fg-integrity,
+:not(#fg-shield):not(#fg-shield) .fg-app.hide-notes .fg-notes-tab,
+:not(#fg-shield):not(#fg-shield) .fg-app.hide-bank .fg-bank-tab {
+    display: none;
 }
 
 /* ---------- Body grid ---------- */
@@ -1074,16 +1075,22 @@
     display: none;
 }
 :not(#fg-shield) .fg-docbar {
+    /* Container queries are valid CSS that the stylesheet validator does not know yet. */
+    /* stylelint-disable-next-line csstree/validator */
     container-type: inline-size;
 }
+
+/* stylelint-disable-next-line csstree/validator */
 @container (max-width: 1040px) {
-    :not(#fg-shield) .fg-tb-hint {
-        display: none !important;
+    :not(#fg-shield):not(#fg-shield) .fg-tb-hint {
+        display: none;
     }
 }
+
+/* stylelint-disable-next-line csstree/validator */
 @container (max-width: 760px) {
-    :not(#fg-shield) .fg-colours {
-        display: none !important;
+    :not(#fg-shield):not(#fg-shield) .fg-colours {
+        display: none;
     }
 }
 :not(#fg-shield) .fg-tools {
@@ -1337,10 +1344,12 @@
     background: rgba(22, 163, 74, 0.07);
 }
 :not(#fg-shield) .fg-m.is-suggested {
-    box-shadow: none !important;
     outline: 1.5px dashed currentColor;
     outline-offset: 1px;
     background: transparent;
+}
+:not(#fg-shield):not(#fg-shield) .fg-m.is-suggested {
+    box-shadow: none;
 }
 :not(#fg-shield) .fg-m.is-suggested.is-improvement {
     outline-color: #d97706;
@@ -1406,6 +1415,7 @@
     text-size-adjust: none;
     forced-color-adjust: none;
     transform-origin: 0 0;
+    /* stylelint-disable-next-line csstree/validator */
     caret-color: CanvasText;
     z-index: 2;
     --min-font-size: 1;
@@ -1438,7 +1448,9 @@
     display: contents;
 }
 /* PDF.js measures each piece of text in the font it names and stretches it to fit. A theme that sets one font on
-   everything (often with !important) makes the invisible text wider than the printed text, so keep PDF.js's font. */
+   everything (often with !important) makes the invisible text wider than the printed text, so keep PDF.js's font.
+   Only !important can win over a theme's !important, so it is kept for these rules. */
+/* stylelint-disable declaration-no-important */
 :not(#fg-shield) .fg-page .textLayer span[style*="font-family: sans-serif"] {
     font-family: sans-serif !important;
 }
@@ -1456,6 +1468,7 @@
     font-style: normal !important;
     text-transform: none !important;
 }
+/* stylelint-enable declaration-no-important */
 /* Pages shown turned (a PDF's own /Rotate or a marker's turn): PDF.js lays the text out unturned and marks the layer. */
 :not(#fg-shield) .fg-page .textLayer[data-main-rotation="90"] {
     transform: rotate(90deg) translateY(-100%);
@@ -1594,8 +1607,11 @@
     gap: 8px;
 }
 :not(#fg-shield) .fg-margin.is-list .fg-card {
+    /* The card layout sets position and top as inline styles; only !important overrides those. */
+    /* stylelint-disable declaration-no-important */
     position: relative !important;
     top: auto !important;
+    /* stylelint-enable declaration-no-important */
 }
 :not(#fg-shield) .fg-card {
     position: absolute;
@@ -1828,7 +1844,7 @@
     background: var(--fg-surface);
     color: var(--fg-accent-ink);
     cursor: pointer;
-    transition: background 0.12s, transform 0.08s, box-shadow 0.12s;
+    transition: background 0.12s, transform 0.1s, box-shadow 0.12s;
 }
 :not(#fg-shield) .fg-mic:hover {
     background: var(--fg-accent-soft);
@@ -3205,13 +3221,18 @@
     padding: 0 20px 0 16px;
     border-radius: 999px;
     background: linear-gradient(135deg, #0e88ff, #0a6fd6);
-    color: #fff !important;
     font-family: "Inter", "Segoe UI", system-ui, sans-serif;
     font-size: 14px;
     font-weight: 650;
-    text-decoration: none !important;
     box-shadow: 0 14px 30px -10px rgba(14, 136, 255, 0.7);
     transition: transform 0.12s, box-shadow 0.12s;
+}
+/* The button is a link on Moodle pages: the doubled :not(#fg-shield) keeps the theme's link colours off it. */
+:not(#fg-shield):not(#fg-shield) .fg-fab,
+:not(#fg-shield):not(#fg-shield) .fg-fab:hover,
+:not(#fg-shield):not(#fg-shield) .fg-fab:focus {
+    color: #fff;
+    text-decoration: none;
 }
 :not(#fg-shield) .fg-fab:hover {
     transform: translateY(-1px);
@@ -3263,29 +3284,34 @@
         transform: rotate(360deg);
     }
 }
+
 @keyframes fg-pulse {
     50% {
         transform: scale(0.88);
         opacity: 0.7;
     }
 }
+
 @keyframes fg-pop {
     from {
         opacity: 0;
         transform: scale(0.97) translateY(2px);
     }
 }
+
 @keyframes fg-rise {
     from {
         opacity: 0;
         transform: translateY(8px);
     }
 }
+
 @keyframes fg-fade {
     from {
         opacity: 0;
     }
 }
+
 @keyframes fg-ring {
     0% {
         box-shadow: 0 0 0 0 var(--fg-accent-ring);
@@ -3294,6 +3320,7 @@
         box-shadow: 0 0 0 12px rgba(14, 136, 255, 0);
     }
 }
+
 @keyframes fg-bar {
     0%,
     100% {
@@ -3303,6 +3330,7 @@
         height: 14px;
     }
 }
+
 @keyframes fg-flash {
     0%,
     100% {
@@ -3312,11 +3340,16 @@
         background: rgba(14, 136, 255, 0.3);
     }
 }
+
 @keyframes fg-shimmer {
     to {
         background-position: -200% 0;
     }
 }
+
+/* Standard reduced-motion override: it must win over every animation, including inline ones, so it keeps
+   !important and the near-zero durations. */
+/* stylelint-disable declaration-no-important, time-min-milliseconds */
 @media (prefers-reduced-motion: reduce) {
     :not(#fg-shield) .fg-app *,
     :not(#fg-shield) .fg-app *::before,
@@ -3326,6 +3359,7 @@
         transition-duration: 0.01ms !important;
     }
 }
+/* stylelint-enable declaration-no-important, time-min-milliseconds */
 
 /* ---------- Small screens ---------- */
 @media (max-width: 1400px) {
@@ -3345,6 +3379,7 @@
         white-space: nowrap;
     }
 }
+
 @media (max-width: 1100px) {
     :not(#fg-shield) .fg-app .fg-body {
         grid-template-columns: 64px 0 minmax(0, 1fr) 5px var(--fg-panel-w);
@@ -3364,6 +3399,7 @@
         grid-template-columns: minmax(0, 1fr) 220px;
     }
 }
+
 @media (max-width: 760px) {
     :not(#fg-shield) .fg-app .fg-body {
         grid-template-columns: 1fr;
@@ -3517,21 +3553,59 @@
     --fg-ch-soft: #0d2540;
     --fg-ch-strong: #8cc8ff;
 }
-:not(#fg-shield) .fg-report .fg-lv-0 { background: var(--fg-lv-0); color: #fff; }
-:not(#fg-shield) .fg-report .fg-lv-1 { background: var(--fg-lv-1); color: #fff; }
-:not(#fg-shield) .fg-report .fg-lv-2 { background: var(--fg-lv-2); color: #1f1300; }
-:not(#fg-shield) .fg-report .fg-lv-3 { background: var(--fg-lv-3); color: #fff; }
-:not(#fg-shield) .fg-report .fg-lv-4 { background: var(--fg-lv-4); color: #fff; }
-:not(#fg-shield) .fg-report .fg-lv-5 { background: var(--fg-lv-5); color: #0b1f15; }
+:not(#fg-shield) .fg-report .fg-lv-0 {
+    background: var(--fg-lv-0);
+    color: #fff;
+}
+:not(#fg-shield) .fg-report .fg-lv-1 {
+    background: var(--fg-lv-1);
+    color: #fff;
+}
+:not(#fg-shield) .fg-report .fg-lv-2 {
+    background: var(--fg-lv-2);
+    color: #1f1300;
+}
+:not(#fg-shield) .fg-report .fg-lv-3 {
+    background: var(--fg-lv-3);
+    color: #fff;
+}
+:not(#fg-shield) .fg-report .fg-lv-4 {
+    background: var(--fg-lv-4);
+    color: #fff;
+}
+:not(#fg-shield) .fg-report .fg-lv-5 {
+    background: var(--fg-lv-5);
+    color: #0b1f15;
+}
 :not(#fg-shield) .fg-report[data-theme="dark"] .fg-lv-3,
 :not(#fg-shield) .fg-report[data-theme="dark"] .fg-lv-4,
-:not(#fg-shield) .fg-report[data-theme="dark"] .fg-lv-5 { color: #0b1f15; }
-:not(#fg-shield) .fg-report .is-imp { background: var(--fg-amber); color: #fff; }
-:not(#fg-shield) .fg-report .is-pos { background: var(--fg-green); color: #fff; }
-:not(#fg-shield) .fg-report .is-neutral { background: var(--fg-surface-3); color: var(--fg-text-2); }
-:not(#fg-shield) .fg-report .is-risk-high { background: var(--fg-tl-red); color: #fff; }
-:not(#fg-shield) .fg-report .is-risk-medium { background: var(--fg-tl-amber); color: #fff; }
-:not(#fg-shield) .fg-report .is-risk-low { background: var(--fg-tl-green); color: #fff; }
+:not(#fg-shield) .fg-report[data-theme="dark"] .fg-lv-5 {
+    color: #0b1f15;
+}
+:not(#fg-shield) .fg-report .is-imp {
+    background: var(--fg-amber);
+    color: #fff;
+}
+:not(#fg-shield) .fg-report .is-pos {
+    background: var(--fg-green);
+    color: #fff;
+}
+:not(#fg-shield) .fg-report .is-neutral {
+    background: var(--fg-surface-3);
+    color: var(--fg-text-2);
+}
+:not(#fg-shield) .fg-report .is-risk-high {
+    background: var(--fg-tl-red);
+    color: #fff;
+}
+:not(#fg-shield) .fg-report .is-risk-medium {
+    background: var(--fg-tl-amber);
+    color: #fff;
+}
+:not(#fg-shield) .fg-report .is-risk-low {
+    background: var(--fg-tl-green);
+    color: #fff;
+}
 
 /* Header */
 :not(#fg-shield) .fg-rp-head {
@@ -4019,12 +4093,36 @@
     fill: none;
     stroke-width: 2;
 }
-:not(#fg-shield) .fg-series-0 { stroke: var(--fg-ch); fill: var(--fg-ch); background: var(--fg-ch); }
-:not(#fg-shield) .fg-series-1 { stroke: var(--fg-amber); fill: var(--fg-amber); background: var(--fg-amber); }
-:not(#fg-shield) .fg-series-2 { stroke: var(--fg-green); fill: var(--fg-green); background: var(--fg-green); }
-:not(#fg-shield) .fg-series-3 { stroke: var(--fg-blue); fill: var(--fg-blue); background: var(--fg-blue); }
-:not(#fg-shield) .fg-series-4 { stroke: #8e4ec6; fill: #8e4ec6; background: #8e4ec6; }
-:not(#fg-shield) .fg-series-5 { stroke: var(--fg-muted); fill: var(--fg-muted); background: var(--fg-muted); }
+:not(#fg-shield) .fg-series-0 {
+    stroke: var(--fg-ch);
+    fill: var(--fg-ch);
+    background: var(--fg-ch);
+}
+:not(#fg-shield) .fg-series-1 {
+    stroke: var(--fg-amber);
+    fill: var(--fg-amber);
+    background: var(--fg-amber);
+}
+:not(#fg-shield) .fg-series-2 {
+    stroke: var(--fg-green);
+    fill: var(--fg-green);
+    background: var(--fg-green);
+}
+:not(#fg-shield) .fg-series-3 {
+    stroke: var(--fg-blue);
+    fill: var(--fg-blue);
+    background: var(--fg-blue);
+}
+:not(#fg-shield) .fg-series-4 {
+    stroke: #8e4ec6;
+    fill: #8e4ec6;
+    background: #8e4ec6;
+}
+:not(#fg-shield) .fg-series-5 {
+    stroke: var(--fg-muted);
+    fill: var(--fg-muted);
+    background: var(--fg-muted);
+}
 :not(#fg-shield) .fg-chart .fg-line.fg-series-0,
 :not(#fg-shield) .fg-chart .fg-line.fg-series-1,
 :not(#fg-shield) .fg-chart .fg-line.fg-series-2,
@@ -4425,11 +4523,25 @@
 :not(#fg-shield) .fg-rp-heat {
     font-weight: 650;
 }
-:not(#fg-shield) .fg-rp-heat.is-up2 { background: var(--fg-ch); color: #fff; }
-:not(#fg-shield) .fg-rp-heat.is-up1 { background: var(--fg-ch-soft); color: var(--fg-ch-strong); }
-:not(#fg-shield) .fg-rp-heat.is-even { color: var(--fg-muted); }
-:not(#fg-shield) .fg-rp-heat.is-down1 { background: var(--fg-amber-soft); color: var(--fg-amber-strong); }
-:not(#fg-shield) .fg-rp-heat.is-down2 { background: #f5c26b; color: #3b2503; }
+:not(#fg-shield) .fg-rp-heat.is-up2 {
+    background: var(--fg-ch);
+    color: #fff;
+}
+:not(#fg-shield) .fg-rp-heat.is-up1 {
+    background: var(--fg-ch-soft);
+    color: var(--fg-ch-strong);
+}
+:not(#fg-shield) .fg-rp-heat.is-even {
+    color: var(--fg-muted);
+}
+:not(#fg-shield) .fg-rp-heat.is-down1 {
+    background: var(--fg-amber-soft);
+    color: var(--fg-amber-strong);
+}
+:not(#fg-shield) .fg-rp-heat.is-down2 {
+    background: #f5c26b;
+    color: #3b2503;
+}
 :not(#fg-shield) .fg-rp-heat-legend {
     display: flex;
     gap: 6px;
@@ -4440,9 +4552,18 @@
     padding: 2px 9px;
     border-radius: 999px;
 }
-:not(#fg-shield) .fg-rp-heat-legend .is-down2 { background: #f5c26b; color: #3b2503; }
-:not(#fg-shield) .fg-rp-heat-legend .is-even { background: var(--fg-surface-2); color: var(--fg-muted); }
-:not(#fg-shield) .fg-rp-heat-legend .is-up2 { background: var(--fg-ch); color: #fff; }
+:not(#fg-shield) .fg-rp-heat-legend .is-down2 {
+    background: #f5c26b;
+    color: #3b2503;
+}
+:not(#fg-shield) .fg-rp-heat-legend .is-even {
+    background: var(--fg-surface-2);
+    color: var(--fg-muted);
+}
+:not(#fg-shield) .fg-rp-heat-legend .is-up2 {
+    background: var(--fg-ch);
+    color: #fff;
+}
 
 /* Pivot */
 :not(#fg-shield) .fg-rp-pv-controls {
@@ -4473,28 +4594,53 @@
     font-weight: 700;
     background: var(--fg-surface-2);
 }
-:not(#fg-shield) .fg-rp-pv-h0 { background: color-mix(in srgb, var(--fg-ch) 3%, var(--fg-surface)); }
-:not(#fg-shield) .fg-rp-pv-h1 { background: color-mix(in srgb, var(--fg-ch) 9%, var(--fg-surface)); }
-:not(#fg-shield) .fg-rp-pv-h2 { background: color-mix(in srgb, var(--fg-ch) 16%, var(--fg-surface)); }
-:not(#fg-shield) .fg-rp-pv-h3 { background: color-mix(in srgb, var(--fg-ch) 25%, var(--fg-surface)); }
-:not(#fg-shield) .fg-rp-pv-h4 { background: color-mix(in srgb, var(--fg-ch) 36%, var(--fg-surface)); }
-:not(#fg-shield) .fg-rp-pv-h5 { background: color-mix(in srgb, var(--fg-ch) 50%, var(--fg-surface)); }
+:not(#fg-shield) .fg-rp-pv-h0 {
+    background: color-mix(in srgb, var(--fg-ch) 3%, var(--fg-surface));
+}
+:not(#fg-shield) .fg-rp-pv-h1 {
+    background: color-mix(in srgb, var(--fg-ch) 9%, var(--fg-surface));
+}
+:not(#fg-shield) .fg-rp-pv-h2 {
+    background: color-mix(in srgb, var(--fg-ch) 16%, var(--fg-surface));
+}
+:not(#fg-shield) .fg-rp-pv-h3 {
+    background: color-mix(in srgb, var(--fg-ch) 25%, var(--fg-surface));
+}
+:not(#fg-shield) .fg-rp-pv-h4 {
+    background: color-mix(in srgb, var(--fg-ch) 36%, var(--fg-surface));
+}
+:not(#fg-shield) .fg-rp-pv-h5 {
+    background: color-mix(in srgb, var(--fg-ch) 50%, var(--fg-surface));
+}
 
 /* Popovers and menus */
 :not(#fg-shield) .fg-rp-pop {
     position: fixed;
     z-index: 60;
     min-width: 240px;
-    max-width: min(420px, calc(100vw - 16px));
+    max-width: 420px;
     background: var(--fg-surface);
     border: 1px solid var(--fg-border);
     border-radius: 12px;
     box-shadow: var(--fg-shadow-lg);
     animation: fg-pop-in 0.12s ease-out;
 }
+
 @keyframes fg-pop-in {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: none; }
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+/* Same as max-width: min(420px, 100vw - 16px). */
+@media (max-width: 436px) {
+    :not(#fg-shield) .fg-rp-pop {
+        max-width: calc(100vw - 16px);
+    }
 }
 :not(#fg-shield) .fg-rp-pop-in {
     display: grid;
@@ -4650,6 +4796,7 @@
         position: static;
     }
 }
+
 @media (max-width: 640px) {
     :not(#fg-shield) .fg-rp-head,
     :not(#fg-shield) .fg-rp-filters {
@@ -4667,7 +4814,9 @@
     }
     :not(#fg-shield) .fg-rp-pipe-seg {
         flex-basis: 40%;
-        border-radius: 10px !important;
+    }
+    :not(#fg-shield):not(#fg-shield) .fg-rp-pipe-seg {
+        border-radius: 10px;
     }
     :not(#fg-shield) .fg-rp-search {
         width: 100%;
@@ -4688,11 +4837,15 @@
 :not(#fg-shield) .fg-rp-print {
     display: none;
 }
+
 @media print {
     @page {
         size: A4;
+        /* stylelint-disable-next-line csstree/validator */
         margin: 14mm 12mm;
     }
+    /* Printing must hide Moodle's own page parts, which can carry !important display utilities. */
+    /* stylelint-disable declaration-no-important */
     :not(#fg-shield) body.fg-printing > *:not(#page-wrapper):not(.fg-root):not(#page) {
         display: none !important;
     }
@@ -4703,6 +4856,7 @@
     :not(#fg-shield) body.fg-printing .fg-tip {
         display: none !important;
     }
+    /* stylelint-enable declaration-no-important */
     :not(#fg-shield) body.fg-printing .fg-rp-print {
         display: block;
     }
@@ -4780,6 +4934,7 @@
     inset: auto;
     z-index: auto;
 }
+
 @media print {
     html,
     :not(#fg-shield) body.fg-printing,
@@ -4788,25 +4943,46 @@
     :not(#fg-shield) body.fg-printing .fg-root,
     :not(#fg-shield) body.fg-printing .fg-mount,
     :not(#fg-shield) body.fg-printing .fg-app.fg-report {
+        /* Printing must undo the theme's and the app's fixed-height scrolling layout, including inline sizes. */
+        /* stylelint-disable declaration-no-important */
         position: static !important;
         display: block !important;
         height: auto !important;
         min-height: 0 !important;
         overflow: visible !important;
+        /* stylelint-enable declaration-no-important */
     }
     :not(#fg-shield) body.fg-printing .fg-rp-print .fg-rp-two {
         grid-template-columns: 1fr;
     }
 }
-:not(#fg-shield) .fg-chart .fg-bar.is-tl-red { fill: var(--fg-tl-red); }
-:not(#fg-shield) .fg-chart .fg-bar.is-tl-amber { fill: var(--fg-tl-amber); }
-:not(#fg-shield) .fg-chart .fg-bar.is-tl-green { fill: var(--fg-tl-green); }
-:not(#fg-shield) .fg-chart .fg-bar.is-tl-red.is-click:hover { fill: #a8016a; }
-:not(#fg-shield) .fg-chart .fg-bar.is-tl-amber.is-click:hover { fill: #e07400; }
-:not(#fg-shield) .fg-chart .fg-bar.is-tl-green.is-click:hover { fill: #16984a; }
-:not(#fg-shield) .fg-rp-pctcell i.is-tl-red { background: var(--fg-tl-red); }
-:not(#fg-shield) .fg-rp-pctcell i.is-tl-amber { background: var(--fg-tl-amber); }
-:not(#fg-shield) .fg-rp-pctcell i.is-tl-green { background: var(--fg-tl-green); }
+:not(#fg-shield) .fg-chart .fg-bar.is-tl-red {
+    fill: var(--fg-tl-red);
+}
+:not(#fg-shield) .fg-chart .fg-bar.is-tl-amber {
+    fill: var(--fg-tl-amber);
+}
+:not(#fg-shield) .fg-chart .fg-bar.is-tl-green {
+    fill: var(--fg-tl-green);
+}
+:not(#fg-shield) .fg-chart .fg-bar.is-tl-red.is-click:hover {
+    fill: #a8016a;
+}
+:not(#fg-shield) .fg-chart .fg-bar.is-tl-amber.is-click:hover {
+    fill: #e07400;
+}
+:not(#fg-shield) .fg-chart .fg-bar.is-tl-green.is-click:hover {
+    fill: #16984a;
+}
+:not(#fg-shield) .fg-rp-pctcell i.is-tl-red {
+    background: var(--fg-tl-red);
+}
+:not(#fg-shield) .fg-rp-pctcell i.is-tl-amber {
+    background: var(--fg-tl-amber);
+}
+:not(#fg-shield) .fg-rp-pctcell i.is-tl-green {
+    background: var(--fg-tl-green);
+}
 
 /* Headings carry the brand blue. */
 :not(#fg-shield) .fg-report .fg-rp-sec-head h2,
@@ -4870,6 +5046,7 @@
 :not(#fg-shield) .fg-app[data-links="off"] .fg-card-links {
     display: none;
 }
+
 @media print {
     :not(#fg-shield) .fg-card-links {
         display: none;
@@ -4914,13 +5091,19 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    width: min(520px, calc(100vw - 32px));
+    width: 520px;
     padding: 12px 14px;
     border: 1px solid var(--fg-border);
     border-radius: 12px;
     background: var(--fg-surface);
     color: var(--fg-text);
     box-shadow: var(--fg-shadow-lg);
+}
+/* Same as width: min(520px, 100vw - 32px). */
+@media (max-width: 552px) {
+    :not(#fg-shield) .fg-batch {
+        width: calc(100vw - 32px);
+    }
 }
 :not(#fg-shield) .fg-batch > svg {
     flex: none;
@@ -5011,6 +5194,8 @@
     stroke-opacity: 0.5;
     stroke-width: 1;
     stroke-dasharray: 4 3;
+    /* SVG presentation property; valid, but unknown to the stylesheet validator. */
+    /* stylelint-disable-next-line csstree/validator */
     vector-effect: non-scaling-stroke;
 }
 :not(#fg-shield) .fg-viewer[data-tool="mark"] .fg-page-draw {
@@ -5043,6 +5228,7 @@
 }
 :not(#fg-shield) .fg-markcode[aria-checked="true"] {
     background: color-mix(in srgb, currentColor 16%, var(--fg-surface));
+    /* stylelint-disable-next-line csstree/validator */
     box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 35%, transparent);
 }
 :not(#fg-shield) .fg-marktotal {
@@ -5501,6 +5687,7 @@
     display: block;
     color: #a15c00;
 }
+
 @media (max-width: 576px) {
     .fg-if-result {
         padding: .75rem;

@@ -39,7 +39,7 @@ class save_prefs extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters(
             [
-            'data' => new external_value(PARAM_RAW, 'data'), // pipeline-ignore: PARAM_RAW — JSON, cleaned.
+            'data' => new external_value(PARAM_RAW, 'data'), // Pipeline-ignore: PARAM_RAW — JSON, cleaned.
             ]
         );
     }

@@ -15,6 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace local_fastgrade\local;
+
 /**
  * Reads EssayGuard and DocGuard results for the marking screen. Each integration is optional and
  * is skipped silently when its plugin is missing, disabled, or the marker cannot see its reports.

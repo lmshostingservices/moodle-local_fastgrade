@@ -291,7 +291,12 @@ final class instant_test extends \advanced_testcase {
         // A finished attempt.
         $this->setUser($student);
         $attemptobj = \mod_quiz\quiz_attempt::create($attemptid);
-        $attemptobj->process_submit(time(), false);
+        if (method_exists($attemptobj, 'process_submit')) {
+            // Moodle 5.0+ separates submitting from finishing.
+            $attemptobj->process_submit(time(), false);
+        } else {
+            $attemptobj->process_finish(time(), false);
+        }
         try {
             $this->check((int)$cm->id, 'I inspect the equipment.', ['attemptid' => $attemptid, 'slot' => 1]);
             $this->fail('A finished attempt was checked');

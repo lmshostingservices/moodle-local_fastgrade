@@ -45,7 +45,7 @@ class instant_manage extends external_api {
             'cmid' => new external_value(PARAM_INT, 'Course module id'),
             'action' => new external_value(PARAM_ALPHA, 'get, save, suggest, preview, report or attempts'),
             'qbeid' => new external_value(PARAM_INT, 'Question bank entry (quizzes), 0 for assignments', VALUE_DEFAULT, 0),
-            'data' => new external_value(PARAM_RAW, 'JSON', VALUE_DEFAULT, ''), // pipeline-ignore: PARAM_RAW — JSON, cleaned.
+            'data' => new external_value(PARAM_RAW, 'JSON', VALUE_DEFAULT, ''), // Pipeline-ignore: PARAM_RAW — JSON, cleaned.
         ]);
     }
 

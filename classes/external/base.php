@@ -85,7 +85,7 @@ trait base {
     protected static function json_returns(): external_single_structure {
         return new external_single_structure(
             [
-            'json' => new external_value(PARAM_RAW, 'JSON result'), // pipeline-ignore: PARAM_RAW — output only.
+            'json' => new external_value(PARAM_RAW, 'JSON result'), // Pipeline-ignore: PARAM_RAW — output only.
             ]
         );
     }

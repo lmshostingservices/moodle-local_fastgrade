@@ -43,7 +43,7 @@ class save_draft extends external_api {
             'userid' => new external_value(PARAM_INT, 'userid'),
             'attempt' => new external_value(PARAM_INT, 'attempt'),
             'slot' => new external_value(PARAM_INT, 'slot', VALUE_DEFAULT, 0),
-            'data' => new external_value(PARAM_RAW, 'data'), // pipeline-ignore: PARAM_RAW — JSON, cleaned.
+            'data' => new external_value(PARAM_RAW, 'data'), // Pipeline-ignore: PARAM_RAW — JSON, cleaned.
             ]
         );
     }

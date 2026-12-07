@@ -49,9 +49,14 @@ class analyse_images extends external_api {
                     VALUE_DEFAULT,
                     ''
                 ),
-                'mode' => new external_value(PARAM_ALPHA, 'criteria, transcribe, status, or peekcriteria / peektranscribe (what is kept, free)', VALUE_DEFAULT, 'criteria'),
+                'mode' => new external_value(
+                    PARAM_ALPHA,
+                    'criteria, transcribe, status, or peekcriteria / peektranscribe (what is kept, free)',
+                    VALUE_DEFAULT,
+                    'criteria'
+                ),
                 'task' => new external_value(PARAM_TEXT, 'the question or task', VALUE_DEFAULT, ''),
-                'criteriajson' => new external_value(PARAM_RAW, 'JSON', VALUE_DEFAULT, '[]'), // pipeline-ignore: PARAM_RAW — JSON.
+                'criteriajson' => new external_value(PARAM_RAW, 'JSON', VALUE_DEFAULT, '[]'), // Pipeline-ignore: PARAM_RAW — JSON.
             ]
         );
     }
