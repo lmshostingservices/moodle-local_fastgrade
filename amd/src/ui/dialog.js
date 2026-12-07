@@ -65,7 +65,7 @@ export const open = opts => {
         }
     };
     const actions = (opts.actions || []).map(a => h('button.fg-btn', {
-        type: 'button', "class": a.primary ? 'is-primary' : (a.danger ? 'is-danger' : ''),
+        type: 'button', "class": (a.primary && 'is-primary') || (a.danger && 'is-danger') || '',
         onclick: () => {
             const r = a.onclick ? a.onclick() : true;
             if (r !== false) {

@@ -63,5 +63,9 @@ export const toast = (text, opts = {}) => {
     }
     el.appendChild(h('button.fg-toast-close', {type: 'button', 'aria-label': t('close'), onclick: close}, icon('x')));
     host.appendChild(el);
-    timer = setTimeout(close, opts.ms || (opts.undo ? 8000 : (type === 'error' ? 9000 : 3500)));
+    let wait = type === 'error' ? 9000 : 3500;
+    if (opts.undo) {
+        wait = 8000;
+    }
+    timer = setTimeout(close, opts.ms || wait);
 };

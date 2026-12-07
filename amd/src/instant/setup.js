@@ -533,7 +533,13 @@ const render = () => {
     root.append(tabs);
     const pane = el('div', 'fg-ifs-pane');
     pane.setAttribute('role', 'tabpanel');
-    pane.append(state.tab === 'try' ? tryTab() : (state.tab === 'report' ? reportTab() : setupTab()));
+    if (state.tab === 'try') {
+        pane.append(tryTab());
+    } else if (state.tab === 'report') {
+        pane.append(reportTab());
+    } else {
+        pane.append(setupTab());
+    }
     root.append(pane);
 };
 
@@ -543,6 +549,8 @@ const render = () => {
  * @param {number} qbeid
  */
 const open = async qbeid => {
+    // A synchronous browser confirm keeps this unsaved-changes guard simple and blocking.
+    // eslint-disable-next-line no-alert
     if (state && state.dirty && !window.confirm(t('ifs_unsaved'))) {
         return;
     }

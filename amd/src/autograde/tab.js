@@ -107,7 +107,12 @@ const advise = p => {
         return p;
     }
     const w = m[1];
-    const base = /ies$/i.test(w) ? w.slice(0, -3) + 'y' : (/(sses|shes|ches|xes)$/i.test(w) ? w.slice(0, -2) : w.slice(0, -1));
+    let base = w.slice(0, -1);
+    if (/ies$/i.test(w)) {
+        base = w.slice(0, -3) + 'y';
+    } else if (/(sses|shes|ches|xes)$/i.test(w)) {
+        base = w.slice(0, -2);
+    }
     return base + p.slice(w.length);
 };
 
@@ -128,11 +133,112 @@ const lower = p => p.charAt(0).toLowerCase() + p.slice(1);
 const praise = p => (VERBS.test(p) ? 'You ' + lower(advise(p)) : p).replace(/[.\s]+$/, '');
 
 /**
+ * The lines of a PDF.js page text content, one per printed line.
+ *
+ * @param {Object} tc PDF.js text content.
+ * @returns {string[]}
+ */
+const pdfLines = tc => {
+    const out = [];
+    let line = '';
+    let lastY = null;
+    tc.items.forEach(it => {
+        const y = it.transform ? Math.round(it.transform[5]) : lastY;
+        if (lastY !== null && y !== lastY && line.trim()) {
+            out.push(line.trim());
+            line = '';
+        }
+        line += it.str + (it.hasEOL ? '\n' : '');
+        lastY = y;
+    });
+    if (line.trim()) {
+        out.push(line.trim());
+    }
+    return out;
+};
+
+/**
+ * Label of a word-count rule.
+ *
+ * @param {Object} c Criterion with minwords / maxwords.
+ * @returns {string}
+ */
+const wordsLabel = c => {
+    if (c.minwords && c.maxwords) {
+        return `${c.minwords}–${c.maxwords} words`;
+    }
+    return c.minwords ? `at least ${c.minwords} words` : `at most ${c.maxwords} words`;
+};
+
+/**
+ * The line that says whether a typed final answer matched.
+ *
+ * @param {Object} a Result of the answer check.
+ * @returns {string}
+ */
+const answerLine = a => {
+    if (a.ok) {
+        return t('maths_answer_ok');
+    }
+    return a.want ? t('maths_answer_wrong', a.want) : t('maths_answer_check');
+};
+
+/**
+ * State of a criterion from its maths share or its rule results.
+ *
+ * @param {Object} r Criterion result.
+ * @param {number|null} mshare Share of the maths credit, when it is a maths criterion.
+ * @returns {string} met, partial or none
+ */
+const critState = (r, mshare) => {
+    if (r.maths) {
+        if (mshare >= 1) {
+            return 'met';
+        }
+        return mshare > 0 ? 'partial' : 'none';
+    }
+    if (r.total && r.met === r.total) {
+        return 'met';
+    }
+    return r.met > 0 ? 'partial' : 'none';
+};
+
+/**
+ * Class of a rule note.
+ *
+ * @param {Object} n Note.
+ * @returns {string}
+ */
+const noteClass = n => {
+    if (n.ok) {
+        return 'is-ok';
+    }
+    return n.inphoto || (n.kind === 'quality' && n.level !== 'warn') ? 'is-info' : 'is-miss';
+};
+
+/**
+ * Icon of a rule note.
+ *
+ * @param {Object} n Note.
+ * @returns {string}
+ */
+const noteIcon = n => {
+    if (n.ok) {
+        return 'check';
+    }
+    if (n.inphoto) {
+        return 'image';
+    }
+    return n.kind === 'quality' ? 'up' : 'x';
+};
+
+/**
  * What a check that was not met asks the student to do, in plain words.
  *
  * @param {Object} n note from the engine
  * @returns {string}
  */
+// eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
 const needText = n => {
     if (n.kind === 'maths' || n.kind === 'mathsanswer') {
         return n.advice || '';
@@ -166,8 +272,10 @@ const needText = n => {
         return t('auto_m_value', n.label);
     }
     if (n.kind === 'pattern') {
-        return /citation/.test(n.label || '') ? t('auto_m_cite') : (/legislation/.test(n.label || '') ? t('auto_m_law') :
-            n.label || n.detail);
+        if (/citation/.test(n.label || '')) {
+            return t('auto_m_cite');
+        }
+        return /legislation/.test(n.label || '') ? t('auto_m_law') : n.label || n.detail;
     }
     return n.label || n.detail;
 };
@@ -209,6 +317,7 @@ export default class AutoTab {
      * @param {Object} item
      * @returns {Array} [{key, label, text, benchmark, levels, maxscore}]
      */
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     criteria(item) {
         const info = this.app.store.get('info');
         const src = this.sources();
@@ -293,21 +402,7 @@ export default class AutoTab {
                     const doc = await pdfjs.getDocument({url: f.url, withCredentials: true}).promise;
                     for (let i = 1; i <= Math.min(doc.numPages, 20); i++) {
                         const page = await doc.getPage(i);
-                        const tc = await page.getTextContent();
-                        let line = '';
-                        let lastY = null;
-                        tc.items.forEach(it => {
-                            const y = it.transform ? Math.round(it.transform[5]) : lastY;
-                            if (lastY !== null && y !== lastY && line.trim()) {
-                                parts.push(line.trim());
-                                line = '';
-                            }
-                            line += it.str + (it.hasEOL ? '\n' : '');
-                            lastY = y;
-                        });
-                        if (line.trim()) {
-                            parts.push(line.trim());
-                        }
+                        parts.push(...pdfLines(await page.getTextContent()));
                     }
                 } else if (/^text\//.test(f.mimetype)) {
                     const r = await fetch(f.url, {credentials: 'same-origin'});
@@ -346,8 +441,7 @@ export default class AutoTab {
                 const rules = Engine.fromInstructions(c.text).map(r => Object.assign(r, {auto: true}));
                 if ((c.minwords || c.maxwords) && !rules.some(r => r.kind === 'length')) {
                     rules.push({kind: 'length', auto: true, config: {min: c.minwords || 0, max: c.maxwords || 0,
-                        label: c.minwords && c.maxwords ? `${c.minwords}–${c.maxwords} words` :
-                            (c.minwords ? `at least ${c.minwords} words` : `at most ${c.maxwords} words`)}});
+                        label: wordsLabel(c)}});
                 }
                 if (!item.question) {
                     rules.push({kind: 'compliance', config: {}, auto: true});
@@ -440,7 +534,7 @@ export default class AutoTab {
             const n = rules.length;
             const auto = n && rules.every(r => r.auto);
             return h('li', null, h('span', null, c.label), tip(h('span.fg-chip', {"class": n ? 'is-ok' : 'is-muted'},
-                auto ? t('auto_fromrubric') : (n ? t('auto_nrules', n) : t('auto_norules'))),
+                (auto && t('auto_fromrubric')) || (n ? t('auto_nrules', n) : t('auto_norules'))),
                     auto ? t('auto_fromrubric_tip') : ''));
         }));
         if (this.results && this.results.itemkey === this.app.store.get('current').key) {
@@ -520,6 +614,7 @@ export default class AutoTab {
      * Auto-mark every submission still waiting: open each one in turn, run the checks on every document and
      * keep the result as a draft. Nothing is released and nothing a person has started is touched.
      */
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     async markAll() {
         const app = this.app;
         if (this.batch) {
@@ -672,6 +767,7 @@ export default class AutoTab {
                 source: 'auto', status: 'suggested', criterionid: criterionid || 0});
             made++;
         };
+        // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
         crit.forEach(c => {
             const rules = lookfors[c.key] || [];
             if (!rules.length) {
@@ -895,7 +991,7 @@ export default class AutoTab {
         });
         r.points.forEach(p => {
             total++;
-            got += p.status === 'covered' ? 1 : (p.status === 'partial' ? 0.5 : 0);
+            got += {covered: 1, partial: 0.5}[p.status] || 0;
         });
         r.parts.forEach(p => {
             total++;
@@ -904,7 +1000,12 @@ export default class AutoTab {
         const rest = total ? got / total : 0;
         // Key ideas found anywhere and the stricter sentence-level checks share the weight.
         const w = r.terse ? 0.55 : 0.25;
-        const share = ideas === null ? rest : (total ? w * ideas + (1 - w) * rest : ideas);
+        let share = ideas;
+        if (ideas === null) {
+            share = rest;
+        } else if (total) {
+            share = w * ideas + (1 - w) * rest;
+        }
         return Math.min(1, share);
     }
 
@@ -917,6 +1018,7 @@ export default class AutoTab {
      * @param {Object} compliance
      * @returns {number} fields filled
      */
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     prefill(results, compliance) {
         const app = this.app;
         const panel = app.panel;
@@ -944,6 +1046,7 @@ export default class AutoTab {
         // A criterion checked only by a Photo check is left to the marker (and the AI suggestion): the text rules
         // cannot see a photo, so they would wrongly fill "Not shown yet" and the lowest level.
         // The same goes for maths working that is handwritten in a photo or scan.
+        // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
         results.filter(r => !this.photoOnly(r) && !this.workingInPhoto(r)).forEach(r => {
             const share = this.share(r);
             // Word limits and layout matter less than whether the content is there.
@@ -993,9 +1096,15 @@ export default class AutoTab {
             }
             if (!(f.remark || '').trim()) {
                 const tips = list(miss.slice(0, 3).map(p => lower(advise(p))));
-                f.remark = share >= 0.75 ? t('auto_r_all') :
-                    (good.length ? t('auto_r_some', {good: list(good.slice(0, 2).map(lower)), miss: tips}) :
-                        (share > 0 ? t('auto_r_partial', tips) : t('auto_r_none', tips || lower(advise(clean(r.crit.label))))));
+                if (share >= 0.75) {
+                    f.remark = t('auto_r_all');
+                } else if (good.length) {
+                    f.remark = t('auto_r_some', {good: list(good.slice(0, 2).map(lower)), miss: tips});
+                } else if (share > 0) {
+                    f.remark = t('auto_r_partial', tips);
+                } else {
+                    f.remark = t('auto_r_none', tips || lower(advise(clean(r.crit.label))));
+                }
                 if (!auto.remarks.includes(id)) {
                     auto.remarks.push(id);
                     filled++;
@@ -1099,9 +1208,11 @@ export default class AutoTab {
         let grade = null;
         const q = this.item.question;
         if (q) {
-            grade = q.criteria && q.criteria.length ?
-                panel.criteriaTotal(q.criteria.map(c => ({id: c.id, maxscore: c.maxscore})), q.maxmark) :
-                (st.auto.grade ? parseFloat(st.grade) : null);
+            if (q.criteria && q.criteria.length) {
+                grade = panel.criteriaTotal(q.criteria.map(c => ({id: c.id, maxscore: c.maxscore})), q.maxmark);
+            } else if (st.auto.grade) {
+                grade = parseFloat(st.grade);
+            }
         } else if (info.method === 'rubric' && st.auto.levels.length) {
             grade = panel.rubricGrade();
         } else if (info.method === 'guide' && st.auto.levels.length) {
@@ -1151,6 +1262,7 @@ export default class AutoTab {
      * @param {Object|null} maths
      * @param {Function} suggest
      */
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     mathsCheck(rule, crit, pages, res, maths, suggest) {
         const cfg = rule.config || {};
         if (!maths) {
@@ -1203,7 +1315,7 @@ export default class AutoTab {
         if (ch.answer && ch.answer.ok !== null) {
             const a = ch.answer;
             once(a.line.start, a.line.end, a.ok ? 'positive' : 'improvement',
-                a.ok ? t('maths_answer_ok') : (a.want ? t('maths_answer_wrong', a.want) : t('maths_answer_check')));
+                answerLine(a));
         }
         res.maths = ch;
         // Method and accuracy: working that follows (including follow-through) earns part of the credit even when
@@ -1252,15 +1364,20 @@ export default class AutoTab {
         }
         const info = this.app.store.get('info');
         // Photo-only criteria are shown by the Photo check card, not as an empty text result.
+        // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
         const blocks = results.filter(r => !this.photoOnly(r)).map(r => {
             const pct = r.total ? r.met / r.total : 0;
             const mshare = r.maths ? mathsShare(r.maths, this.mathsCritText(r.crit)) : null;
-            const state = this.workingInPhoto(r) ? 'photo' : (r.maths ? (mshare >= 1 ? 'met' : (mshare > 0 ? 'partial' : 'none')) :
-                (r.total && r.met === r.total ? 'met' : (r.met > 0 ? 'partial' : 'none')));
+            const state = this.workingInPhoto(r) ? 'photo' : critState(r, mshare);
             let apply = null;
             if (r.threshold && r.crit.id && !this.item.question) {
                 const cfg = r.threshold.config;
-                const levelid = state === 'met' ? cfg.levelid : (state === 'partial' ? cfg.partiallevelid : 0);
+                let levelid = 0;
+                if (state === 'met') {
+                    levelid = cfg.levelid;
+                } else if (state === 'partial') {
+                    levelid = cfg.partiallevelid;
+                }
                 if (info.method === 'rubric' && levelid) {
                     const lvl = r.crit.levels.find(l => l.id === levelid);
                     apply = lvl ? tip(h('button.fg-btn.is-small', {type: 'button', onclick: () => this.applyLevel(r.crit, levelid)},
@@ -1273,12 +1390,11 @@ export default class AutoTab {
             }
             return h('section.fg-auto-card', {"class": 'is-' + state},
                 h('div.fg-auto-card-head', null, h('strong', null, r.crit.label),
-                    h('span.fg-chip', {"class": state === 'met' ? 'is-ok' : (state === 'partial' ? 'is-amber' : 'is-muted')},
+                    h('span.fg-chip', {"class": {met: 'is-ok', partial: 'is-amber'}[state] || 'is-muted'},
                         r.maths ? t('maths_state_' + state, Math.round(mshare * 100)) :
                             t('auto_state_' + state, {met: r.met, total: r.total}))),
-                r.notes.length ? h('ul.fg-auto-list', null, r.notes.map(n => h('li', {"class": n.ok ? 'is-ok' :
-                    (n.inphoto || (n.kind === 'quality' && n.level !== 'warn') ? 'is-info' : 'is-miss')},
-                    icon(n.ok ? 'check' : (n.inphoto ? 'image' : (n.kind === 'quality' ? 'up' : 'x')), 'fg-i-xs'),
+                r.notes.length ? h('ul.fg-auto-list', null, r.notes.map(n => h('li', {"class": noteClass(n)},
+                    icon(noteIcon(n), 'fg-i-xs'),
                     h('span', null, t('rule_' + n.kind) + (n.label ? ': ' + n.label : '')),
                     n.detail ? h('small', null, n.detail) : null,
                     (n.negated || []).length ? h('small.fg-auto-neg', null, t('auto_negnote', n.negated.join(', '))) : null,
@@ -1289,7 +1405,7 @@ export default class AutoTab {
                     null,
                 r.points.length ? h('div.fg-auto-points', null, h('div.fg-small.fg-muted', null, t('auto_keypoints')),
                     h('ul.fg-auto-list', null, r.points.map(p => h('li', {"class": 'is-' + p.status},
-                        icon(p.status === 'covered' ? 'check' : (p.status === 'partial' ? 'up' : 'x'), 'fg-i-xs'),
+                        icon({covered: 'check', partial: 'up'}[p.status] || 'x', 'fg-i-xs'),
                         h('span', null, p.point), h('small', null, t(p.negated ? 'cov_negated' : 'cov_' + p.status)))))) : null,
                 r.parts.length ? h('div.fg-auto-points', null, h('div.fg-small.fg-muted', null, t('auto_parts')),
                     h('ul.fg-auto-list', null, r.parts.map(p => h('li', {"class": p.ok ? 'is-ok' : 'is-miss'},
@@ -1331,7 +1447,10 @@ export default class AutoTab {
      */
     rulesVerdict(r) {
         const share = this.share(r);
-        return share >= 0.75 ? 'met' : (share >= 0.35 ? 'partial' : 'notmet');
+        if (share >= 0.75) {
+            return 'met';
+        }
+        return share >= 0.35 ? 'partial' : 'notmet';
     }
 
     /**
@@ -1383,8 +1502,8 @@ export default class AutoTab {
                     lookFor: Engine.splitPoints(r.crit.benchmark || r.crit.text || '').slice(0, 10), required: true}));
                 const res = await Api.call('ai_compare', {cmid: app.cmid, userid: item.userid, data: {
                     text: pages.map(p => p.text).join('\n').slice(0, 20000),
-                    question: whole ? (whole.crit.question || '') : (crits[0] ? crits[0].crit.question || '' : ''),
-                    model: item.question ? (crits[0] ? crits[0].crit.benchmark || '' : '') : '',
+                    question: whole ? (whole.crit.question || '') : ((crits[0] && crits[0].crit.question) || ''),
+                    model: item.question ? ((crits[0] && crits[0].crit.benchmark) || '') : '',
                     criteria}});
                 this.aicompare = {key, res};
                 show(res);

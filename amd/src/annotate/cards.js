@@ -240,6 +240,7 @@ export default class Cards {
      * @param {Object} a
      * @returns {HTMLElement}
      */
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     card(a) {
         const c = this.c;
         const pol = POL[a.polarity] || POL.neutral;
@@ -313,9 +314,14 @@ export default class Cards {
                 requestAnimationFrame(fit);
             });
             requestAnimationFrame(fit);
+            let miclabel = t('dictate_tip');
+            if (a.polarity === 'positive') {
+                miclabel = t('voice_positive_tip');
+            } else if (a.polarity === 'improvement') {
+                miclabel = t('voice_improvement_tip');
+            }
             const mic = Dictate.micButton(ta, {small: true, polarity: a.polarity,
-                label: a.polarity === 'positive' ? t('voice_positive_tip') : (a.polarity === 'improvement' ?
-                    t('voice_improvement_tip') : t('dictate_tip')),
+                label: miclabel,
                 onStop: info => {
                     if (info.text) {
                         a.source = 'voice';

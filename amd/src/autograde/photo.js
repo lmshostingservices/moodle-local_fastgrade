@@ -96,9 +96,11 @@ export const block = (tab, item, mathsTask) => {
     const keyOf = mode => cur.key + '|' + mode + '|' + photos.map(p => p.fileid).join(',') + '|' + turns();
 
     const showStatus = st => {
-        replace(status, h('span.fg-ai-light', {"class": st.connected ? 'is-on' : 'is-off', 'aria-hidden': 'true'}),
-            st.connected ? (typeof st.balance === 'number' && st.balance >= 0 ? t('ai_connected_balance', st.balance) :
-                t('ai_connected')) : t('ai_notconnected_light'));
+        let text = t('ai_notconnected_light');
+        if (st.connected) {
+            text = typeof st.balance === 'number' && st.balance >= 0 ? t('ai_connected_balance', st.balance) : t('ai_connected');
+        }
+        replace(status, h('span.fg-ai-light', {"class": st.connected ? 'is-on' : 'is-off', 'aria-hidden': 'true'}), text);
     };
     Api.call('analyse_images', {cmid: app.cmid, userid: cur.person.id, fileids: '', mode: 'status'})
         .then(showStatus).catch(() => showStatus({connected: false}));
@@ -173,6 +175,7 @@ export const block = (tab, item, mathsTask) => {
         return btn;
     };
 
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     const levelButton = (c, verdict) => {
         const info = app.store.get('info');
         const lf = tab.lookfors(item)[c.crit.key] || [];
@@ -184,14 +187,24 @@ export const block = (tab, item, mathsTask) => {
         const levels = [...(c.crit.levels || [])].sort((x, y) => x.score - y.score);
         const top = th.levelid || (levels.length ? levels[levels.length - 1].id : 0);
         const mid = th.partiallevelid || (levels.length ? levels[Math.floor((levels.length - 1) / 2)].id : 0);
-        const id = verdict === 'met' ? top : (verdict === 'partly' ? mid : 0);
+        let id = 0;
+        if (verdict === 'met') {
+            id = top;
+        } else if (verdict === 'partly') {
+            id = mid;
+        }
         if (info.method === 'rubric' && id) {
             const lvl = (c.crit.levels || []).find(l => l.id === id);
             return lvl ? h('button.fg-btn.is-small.is-ghost', {type: 'button', onclick: () => tab.applyLevel(c.crit, id)},
                 t('auto_applylevel', textOf(lvl.definition).slice(0, 30))) : null;
         }
         if (info.method === 'guide' && c.crit.maxscore && verdict !== 'unclear') {
-            const score = verdict === 'met' ? c.crit.maxscore : (verdict === 'partly' ? Math.round(c.crit.maxscore) / 2 : 0);
+            let score = 0;
+            if (verdict === 'met') {
+                score = c.crit.maxscore;
+            } else if (verdict === 'partly') {
+                score = Math.round(c.crit.maxscore) / 2;
+            }
             return h('button.fg-btn.is-small.is-ghost', {type: 'button', onclick: () => tab.applyScore(c.crit, score)},
                 t('auto_applyscore', score));
         }
@@ -242,7 +255,7 @@ export const block = (tab, item, mathsTask) => {
                         h('div.fg-auto-card-head', null, h('strong', null, c.label),
                             h('span.fg-chip', {"class": VERDICT[r.verdict] || 'is-muted'}, t('ai_v_' + r.verdict))),
                         h('ul.fg-auto-list', null, (r.lookFor || []).map(l => h('li',
-                            {"class": l.seen === 'yes' ? 'is-ok' : (l.seen === 'unclear' ? '' : 'is-miss')},
+                            {"class": {yes: 'is-ok', unclear: ''}[l.seen] ?? 'is-miss'},
                             icon(SEEN[l.seen] || 'question', 'fg-i-xs'), h('span', null, l.text),
                             l.evidence ? h('small', null, l.evidence) : null))),
                         r.improve ? h('p.fg-small.fg-ai-improve', null, r.improve) : null,

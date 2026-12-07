@@ -87,9 +87,19 @@ export const columns = app => {
         r => h('span.fg-rp-stage', {"class": 'is-' + Model.stage(r)}, t('rp_stage_' + Model.stage(r))));
     col('submitted', quiz ? t('rp_col_finished') : t('rp_col_submitted'), r => r.submitted || null, r => when(r.submitted));
     if (!quiz) {
-        col('late', t('rp_col_late'), r => r.late || 0, r => (r.late ? dur(r.late) : (r.ext ? t('rp_extension') : '')),
-            r => (r.late ? h('span.fg-rp-late', null, dur(r.late)) : (r.ext ? h('span.fg-muted', null,
-                t('rp_extension')) : '')), true);
+        const lateText = r => {
+            if (r.late) {
+                return dur(r.late);
+            }
+            return r.ext ? t('rp_extension') : '';
+        };
+        const lateCell = r => {
+            if (r.late) {
+                return h('span.fg-rp-late', null, dur(r.late));
+            }
+            return r.ext ? h('span.fg-muted', null, t('rp_extension')) : '';
+        };
+        col('late', t('rp_col_late'), r => r.late || 0, lateText, lateCell, true);
     }
     col('marker', t('rp_d_marker'), r => (r.marker ? markers[r.marker] || '' : ''));
     col('grade', t('rp_col_grade'), r => r.grade, r => {
@@ -290,11 +300,18 @@ export const render = ctx => {
     const sort = app.state.sort || {key: 'name', dir: 1};
     const head = h('tr', null, cols.map(c => {
         const on = sort.key === c.key;
-        const th = h('th', {scope: 'col', "class": c.num ? 'is-num' : '', 'aria-sort': on ? (sort.dir > 0 ? 'ascending' :
-            'descending') : 'none'}, h('button.fg-rp-th', {type: 'button', onclick: () => {
-            app.state.sort = {key: c.key, dir: on ? -sort.dir : (c.num ? -1 : 1)};
-            app.refresh();
-        }}, c.label, icon(on ? (sort.dir > 0 ? 'up' : 'down') : 'sort', 'fg-i-xs')));
+        let ariasort = 'none';
+        let sorticon = 'sort';
+        if (on) {
+            ariasort = sort.dir > 0 ? 'ascending' : 'descending';
+            sorticon = sort.dir > 0 ? 'up' : 'down';
+        }
+        const firstdir = c.num ? -1 : 1;
+        const th = h('th', {scope: 'col', "class": c.num ? 'is-num' : '', 'aria-sort': ariasort}, h('button.fg-rp-th', {
+            type: 'button', onclick: () => {
+                app.state.sort = {key: c.key, dir: on ? -sort.dir : firstdir};
+                app.refresh();
+            }}, c.label, icon(sorticon, 'fg-i-xs')));
         return c.help ? tip(th, c.help) : th;
     }));
     draw();

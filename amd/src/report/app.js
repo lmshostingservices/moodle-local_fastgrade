@@ -23,11 +23,9 @@
  */
 
 import {h, icon, replace, debounce} from 'local_fastgrade/lib/dom';
-import * as Str from 'local_fastgrade/lib/str';
-import {t} from 'local_fastgrade/lib/str';
+import {load as loadStrings, t} from 'local_fastgrade/lib/str';
 import * as Api from 'local_fastgrade/lib/api';
-import * as Tooltip from 'local_fastgrade/ui/tooltip';
-import {tip} from 'local_fastgrade/ui/tooltip';
+import {init as initTooltips, tip} from 'local_fastgrade/ui/tooltip';
 import * as Toast from 'local_fastgrade/ui/toast';
 import * as Dialog from 'local_fastgrade/ui/dialog';
 import * as Layout from 'local_fastgrade/ui/layout';
@@ -116,7 +114,7 @@ class Report {
         this.mount.className = 'fg-mount';
         this.root.append(this.head, h('div.fg-rp-sticky', null, this.filterbar, this.tabbar), this.body);
         Toast.mount(this.root);
-        Tooltip.init(this.root);
+        initTooltips(this.root);
         document.body.classList.add('fg-has-app');
         this.renderHead();
         this.refresh();
@@ -693,7 +691,7 @@ export const init = bootselector => {
         return;
     }
     const boot = JSON.parse(el.textContent);
-    Str.load(boot.strings);
+    loadStrings(boot.strings);
     const report = new Report(boot, document.getElementById('fg-app'));
     window.fastgradeReport = report;
     report.start();

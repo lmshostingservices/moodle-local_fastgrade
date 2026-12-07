@@ -22,8 +22,7 @@
  */
 
 import {h, replace, debounce} from 'local_fastgrade/lib/dom';
-import * as Str from 'local_fastgrade/lib/str';
-import {t} from 'local_fastgrade/lib/str';
+import {load as loadStrings, t} from 'local_fastgrade/lib/str';
 import * as Api from 'local_fastgrade/lib/api';
 import Store from 'local_fastgrade/lib/store';
 import * as Tooltip from 'local_fastgrade/ui/tooltip';
@@ -219,7 +218,15 @@ class App {
         if (sort === 'submitted') {
             list.sort((a, b) => (a.timesubmitted || Infinity) - (b.timesubmitted || Infinity));
         } else if (sort === 'status') {
-            const rank = p => (p.needsgrading ? 0 : (p.hasdraft ? 1 : (p.graded ? 3 : 2)));
+            const rank = p => {
+                if (p.needsgrading) {
+                    return 0;
+                }
+                if (p.hasdraft) {
+                    return 1;
+                }
+                return p.graded ? 3 : 2;
+            };
             list.sort((a, b) => rank(a) - rank(b) || a.sortname.localeCompare(b.sortname));
         } else if (sort === 'random') {
             const seed = this.cmid;
@@ -595,7 +602,7 @@ export const init = bootselector => {
         return;
     }
     const boot = JSON.parse(bootel.textContent);
-    Str.load(boot.strings);
+    loadStrings(boot.strings);
     const app = new App(boot, document.getElementById('fg-app'));
     window.fastgrade = app;
     app.start();

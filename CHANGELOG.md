@@ -2,6 +2,14 @@
 
 All notable changes to the Fast Grade (local_fastgrade) plugin are documented here.
 
+## 1.6.1 - 2026-12-07
+
+Code-quality release: passes Moodle's plugin checks (coding style, documentation comments, stylesheet, JavaScript). No changes to features or settings.
+
+### Fixed
+- Installing the on-device speech engine no longer leaves the dialog waiting when the install fails; it now says the install failed.
+- The automated test for the quiz-essay check now also runs on Moodle 4.4 and 4.5.
+
 ## [v1.6.0] - 2026-11-21
 
 ### New: Instant Feedback for students

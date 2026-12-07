@@ -50,6 +50,7 @@ const sV = new RegExp('^(' + C + ')?' + v);
  * @param {string} w
  * @returns {string}
  */
+// eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
 export const stem = w => {
     if (w.length < 3 || !/^[a-z]+$/.test(w)) {
         return w;
@@ -352,6 +353,7 @@ export const evaluate = (text, rules, ctx = {}) => {
     const sentenceOf = (start, end) => sents.find(s => start >= s.start && end <= s.end + 1) || {start, end};
     const negHits = (negated, rulelabel) => negated.forEach(list => list.forEach(x => hits.push(Object.assign({}, x,
         {kind: 'negated', positive: false, rulelabel, comment: t('auto_negated', x.label)}))));
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     (rules || []).forEach(rule => {
         const cfg = rule.config || {};
         const min = Math.max(1, cfg.min || 1);
@@ -560,6 +562,20 @@ export const valueRange = cfg => {
 };
 
 /**
+ * The detail text of a value check: the wrong values, else the first good one, else '0'.
+ *
+ * @param {Array} wrong Wrong values found.
+ * @param {Array} good Good values found.
+ * @returns {string}
+ */
+const checkDetail = (wrong, good) => {
+    if (wrong.length) {
+        return wrong.map(w => w.text).join(', ');
+    }
+    return good.length ? good[0].text : '0';
+};
+
+/**
  * Values given for a quantity: a number (with the unit, when one is set) in a sentence about it.
  *
  * @param {Array} sents
@@ -587,7 +603,7 @@ export const valueCheck = (sents, cfg) => {
         });
     });
     return {ok: good.length > 0 && !wrong.length, wrong, good,
-        detail: wrong.length ? wrong.map(w => w.text).join(', ') : (good.length ? good[0].text : '0')};
+        detail: checkDetail(wrong, good)};
 };
 
 /**
@@ -814,6 +830,7 @@ const stepLabel = step => {
  * @param {string} text instructions, one block per line
  * @returns {Array} rules [{kind, config, from: 'instructions'}]
  */
+// eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
 export const fromInstructions = text => {
     const src = String(text || '');
     const rules = [];
@@ -1121,7 +1138,12 @@ export const coverage = (text, points, question = '') => {
                 best = {score, i, neg};
             }
         });
-        let status = best.score >= 0.5 ? 'covered' : (best.score >= 0.3 ? 'partial' : 'missing');
+        let status = 'missing';
+        if (best.score >= 0.5) {
+            status = 'covered';
+        } else if (best.score >= 0.3) {
+            status = 'partial';
+        }
         // The answer mentions the point but says the opposite somewhere: never more than part-way, and flagged.
         let negated = best.neg;
         rawsets.forEach((set, i) => {
@@ -1221,6 +1243,23 @@ export const LAWS = [
 ];
 
 /**
+ * Whether a cited year is the older version of a law that has a note about its newer version.
+ *
+ * @param {Object} law Entry of LAWS.
+ * @param {number} year Year cited.
+ * @returns {boolean}
+ */
+const outdatedYear = (law, year) => {
+    if (law.name.startsWith('Aged Care')) {
+        return year === 1997;
+    }
+    if (law.name.startsWith('Standards')) {
+        return year === 2015;
+    }
+    return law.name.startsWith('Occupational');
+};
+
+/**
  * Legislation mentioned with a year that does not match, or that has been replaced.
  *
  * @param {string} text
@@ -1239,8 +1278,7 @@ export const lawCheck = text => {
             } else if (!year) {
                 out.push({start: m.index, end: m.index + m[0].length, label: m[0], level: 'info',
                     message: `${law.name} ${law.years[law.years.length - 1]}`});
-            } else if (law.note && (law.name.startsWith('Aged Care') ? year === 1997 : (law.name.startsWith('Standards') ?
-                year === 2015 : law.name.startsWith('Occupational')))) {
+            } else if (law.note && outdatedYear(law, year)) {
                 out.push({start: m.index, end: m.index + m[0].length, label: m[0], level: 'warn', message: t(law.note)});
             }
         }

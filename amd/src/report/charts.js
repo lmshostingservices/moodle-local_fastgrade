@@ -48,7 +48,8 @@ const nice = v => {
     }
     const p = Math.pow(10, Math.floor(Math.log10(v)));
     const f = v / p;
-    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+    const step = [1, 2, 2.5, 5].find(n => f <= n) || 10;
+    return step * p;
 };
 
 /**
@@ -168,15 +169,15 @@ export const boxes = (groups, opts = {}) => {
     const rowh = 42;
     const pad = {l: 170, r: 16, t: 8, b: 28};
     const H = pad.t + pad.b + rowh * groups.length;
-    const X = v => pad.l + (W - pad.l - pad.r) * (v - lo) / ((hi - lo) || 1);
+    const xat = v => pad.l + (W - pad.l - pad.r) * (v - lo) / ((hi - lo) || 1);
     const svg = s('svg', {viewBox: `0 0 ${W} ${H}`, "class": 'fg-chart', role: 'img', 'aria-label': opts.label || ''});
     for (let i = 0; i <= 4; i++) {
         const v = lo + (hi - lo) * i / 4;
-        svg.append(s('line', {x1: X(v), x2: X(v), y1: pad.t, y2: H - pad.b, "class": 'fg-grid'}),
-            s('text', {x: X(v), y: H - 8, "class": 'fg-axis', 'text-anchor': 'middle'}, fmt(v)));
+        svg.append(s('line', {x1: xat(v), x2: xat(v), y1: pad.t, y2: H - pad.b, "class": 'fg-grid'}),
+            s('text', {x: xat(v), y: H - 8, "class": 'fg-axis', 'text-anchor': 'middle'}, fmt(v)));
     }
     if (opts.ref !== undefined && opts.ref !== null) {
-        svg.append(s('line', {x1: X(opts.ref), x2: X(opts.ref), y1: pad.t, y2: H - pad.b, "class": 'fg-ref'},
+        svg.append(s('line', {x1: xat(opts.ref), x2: xat(opts.ref), y1: pad.t, y2: H - pad.b, "class": 'fg-ref'},
             s('title', null, opts.reflabel || '')));
     }
     groups.forEach((g, gi) => {
@@ -194,12 +195,12 @@ export const boxes = (groups, opts = {}) => {
         const mn = Math.min(...vals);
         const mx = Math.max(...vals);
         const grp = s('g', {"class": 'fg-box' + (g.cls ? ' ' + g.cls : '')});
-        grp.append(s('line', {x1: X(mn), x2: X(mx), y1: cy, y2: cy, "class": 'fg-whisker'}),
-            s('rect', {x: X(q1), y: cy - 10, width: Math.max(2, X(q3) - X(q1)), height: 20, rx: 4, "class": 'fg-boxbody'}),
-            s('line', {x1: X(med), x2: X(med), y1: cy - 12, y2: cy + 12, "class": 'fg-median'}));
+        grp.append(s('line', {x1: xat(mn), x2: xat(mx), y1: cy, y2: cy, "class": 'fg-whisker'}),
+            s('rect', {x: xat(q1), y: cy - 10, width: Math.max(2, xat(q3) - xat(q1)), height: 20, rx: 4, "class": 'fg-boxbody'}),
+            s('line', {x1: xat(med), x2: xat(med), y1: cy - 12, y2: cy + 12, "class": 'fg-median'}));
         vals.forEach((v, i) => {
             const jitter = ((i * 7919) % 11 - 5) * 1.2;
-            grp.append(s('circle', {cx: X(v), cy: cy + jitter, r: 2.6, "class": 'fg-dot'}));
+            grp.append(s('circle', {cx: xat(v), cy: cy + jitter, r: 2.6, "class": 'fg-dot'}));
         });
         grp.append(s('title', null, `${g.label}${g.sub ? ' (' + g.sub + ')' : ''}\n` +
             `median ${fmt(med)} · middle half ${fmt(q1)}–${fmt(q3)} · range ${fmt(mn)}–${fmt(mx)}`));
@@ -228,24 +229,24 @@ export const lines = (series, opts = {}) => {
     const xhi = Math.max(...xs);
     const ylo = opts.ylo ?? Math.min(0, ...ys);
     const yhi = opts.yhi ?? nice(Math.max(...ys));
-    const X = v => pad.l + (W - pad.l - pad.r) * (xhi === xlo ? 0.5 : (v - xlo) / (xhi - xlo));
-    const Y = v => pad.t + (H - pad.t - pad.b) * (1 - (v - ylo) / ((yhi - ylo) || 1));
+    const xat = v => pad.l + (W - pad.l - pad.r) * (xhi === xlo ? 0.5 : (v - xlo) / (xhi - xlo));
+    const yat = v => pad.t + (H - pad.t - pad.b) * (1 - (v - ylo) / ((yhi - ylo) || 1));
     const svg = s('svg', {viewBox: `0 0 ${W} ${H}`, "class": 'fg-chart', role: 'img', 'aria-label': opts.label || ''});
     for (let i = 0; i <= 4; i++) {
         const v = ylo + (yhi - ylo) * i / 4;
-        svg.append(s('line', {x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v), "class": 'fg-grid'}),
-            s('text', {x: pad.l - 6, y: Y(v) + 4, "class": 'fg-axis', 'text-anchor': 'end'}, (opts.yfmt || S.fmt)(v)));
+        svg.append(s('line', {x1: pad.l, x2: W - pad.r, y1: yat(v), y2: yat(v), "class": 'fg-grid'}),
+            s('text', {x: pad.l - 6, y: yat(v) + 4, "class": 'fg-axis', 'text-anchor': 'end'}, (opts.yfmt || S.fmt)(v)));
     }
     const xf = opts.xfmt || (v => S.fmt(v, 0));
-    [xlo, (xlo + xhi) / 2, xhi].forEach(v => svg.append(s('text', {x: X(v), y: H - 8, "class": 'fg-axis',
+    [xlo, (xlo + xhi) / 2, xhi].forEach(v => svg.append(s('text', {x: xat(v), y: H - 8, "class": 'fg-axis',
         'text-anchor': 'middle'}, xf(v))));
     series.forEach((sr, si) => {
         const pts = sr.points.slice().sort((a, b) => a.x - b.x);
-        const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ');
+        const d = pts.map((p, i) => (i ? 'L' : 'M') + xat(p.x).toFixed(1) + ' ' + yat(p.y).toFixed(1)).join(' ');
         svg.append(s('path', {d, "class": 'fg-line fg-series-' + (si % 6) + (sr.cls ? ' ' + sr.cls : '')},
             s('title', null, sr.label)));
         if (pts.length <= 40) {
-            pts.forEach(p => svg.append(s('circle', {cx: X(p.x), cy: Y(p.y), r: 3, "class": 'fg-pt fg-series-' + (si % 6)},
+            pts.forEach(p => svg.append(s('circle', {cx: xat(p.x), cy: yat(p.y), r: 3, "class": 'fg-pt fg-series-' + (si % 6)},
                 s('title', null, `${sr.label}: ${(opts.yfmt || S.fmt)(p.y)} · ${xf(p.x)}`))));
         }
     });

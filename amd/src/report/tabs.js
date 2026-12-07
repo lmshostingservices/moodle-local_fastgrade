@@ -31,6 +31,59 @@ import * as Insights from 'local_fastgrade/report/insights';
 
 const DAY = 86400;
 
+/**
+ * Tone of a discrimination index: low is a warning, high is good.
+ *
+ * @param {number|null} disc Discrimination index.
+ * @param {string} warn Value for a low index.
+ * @param {string} good Value for a high index.
+ * @returns {string}
+ */
+const discTone = (disc, warn, good) => {
+    if (disc === null) {
+        return '';
+    }
+    if (disc < 0.1) {
+        return warn;
+    }
+    return disc >= 0.3 ? good : '';
+};
+
+/**
+ * Heat-map class for a difference from the cohort.
+ *
+ * @param {number|null} d Difference (fraction).
+ * @returns {string}
+ */
+const heatClass = d => {
+    if (d === null) {
+        return '';
+    }
+    if (d > 0.12) {
+        return 'is-up2';
+    }
+    if (d > 0.05) {
+        return 'is-up1';
+    }
+    if (d < -0.12) {
+        return 'is-down2';
+    }
+    return d < -0.05 ? 'is-down1' : 'is-even';
+};
+
+/**
+ * Icon for a note's tone.
+ *
+ * @param {string} tone
+ * @returns {string}
+ */
+const noteIcon = tone => {
+    if (tone === 'positive') {
+        return 'check';
+    }
+    return tone === 'improvement' ? 'up' : 'info';
+};
+
 /* ---------- Building blocks ---------- */
 
 /**
@@ -103,7 +156,11 @@ export const table = (cols, rows, opts = {}) => {
     const ths = cols.map((c, i) => {
         const th = h('th', {scope: 'col', "class": c.num ? 'is-num' : '', 'aria-sort': 'none'},
             h('button.fg-rp-th', {type: 'button', onclick: () => {
-                dir = sortcol === i ? -dir : (c.num ? -1 : 1);
+                if (sortcol === i) {
+                    dir = -dir;
+                } else {
+                    dir = c.num ? -1 : 1;
+                }
                 sortcol = i;
                 ths.forEach(x => x.setAttribute('aria-sort', 'none'));
                 th.setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending');
@@ -148,7 +205,7 @@ const notes = (ctx, limit = 8) => {
     }
     return h('div.fg-rp-notes', {role: 'list'}, list.slice(0, limit).map(n => h('article.fg-rp-note', {role: 'listitem',
         "class": 'is-' + n.tone},
-    h('div.fg-rp-note-head', null, icon(n.tone === 'positive' ? 'check' : (n.tone === 'improvement' ? 'up' : 'info'), 'fg-i-sm'),
+    h('div.fg-rp-note-head', null, icon(noteIcon(n.tone), 'fg-i-sm'),
         h('strong', null, n.title)),
     h('p', null, n.text),
     n.action ? h('button.fg-btn.is-small.is-ghost', {type: 'button', onclick: () => ctx.app.act(n.action)}, n.action.label,
@@ -238,7 +295,12 @@ export const passPct = meta => (meta.gradepass > 0 && meta.maxgrade > 0 ? 100 * 
  * @param {number} pass
  * @returns {string}
  */
-export const band = (from, to, pass) => (to <= pass ? 'is-tl-red' : (from < pass + 15 ? 'is-tl-amber' : 'is-tl-green'));
+export const band = (from, to, pass) => {
+    if (to <= pass) {
+        return 'is-tl-red';
+    }
+    return from < pass + 15 ? 'is-tl-amber' : 'is-tl-green';
+};
 
 /**
  * Grade histogram (10% bands), clickable.
@@ -276,12 +338,15 @@ const overview = ctx => {
     const graded = rows.filter(r => r.graded);
     const submitted = rows.filter(r => Model.stage(r) !== 'notsubmitted');
     const turn = m(ctx, 'turnmed', rows);
+    let turntone = '';
+    if (turn.v !== null) {
+        turntone = turn.v <= meta.sla ? 'good' : 'warn';
+    }
     const tiles = [
         kpi(t('rp_k_marked'), `${graded.length} / ${submitted.length}`, {sub: t('rp_k_marked_sub',
             rows.filter(r => Model.stage(r) === 'waiting').length), spark: perDay(rows), help: t('rp_k_marked_help'),
         onClick: () => ctx.app.act({filters: {stage: ['waiting']}, tab: 'students'})}),
-        kpi(t('rp_k_turn'), turn.d, {sub: t('rp_k_turn_sub', meta.sla), tone: turn.v === null ? '' :
-            (turn.v <= meta.sla ? 'good' : 'warn'), help: t('rp_k_turn_help')}),
+        kpi(t('rp_k_turn'), turn.d, {sub: t('rp_k_turn_sub', meta.sla), tone: turntone, help: t('rp_k_turn_help')}),
         kpi(quiz ? t('rp_k_facility') : t('rp_k_mean'), m(ctx, 'meanpct', rows).d, {sub: t('rp_k_mean_sub',
             {median: m(ctx, 'medianpct', rows).d, sd: m(ctx, 'sdpct', rows).d}),
                 help: t(quiz ? 'rp_k_facility_help' : 'rp_k_mean_help')}),
@@ -294,14 +359,25 @@ const overview = ctx => {
             rows.filter(r => r.ext).length), help: t('rp_k_late_help')}));
     }
     const bal = m(ctx, 'posshare', rows);
-    tiles.push(kpi(t('rp_k_balance'), bal.d, {sub: t('rp_k_balance_sub', m(ctx, 'annper', rows).d), tone: bal.v === null ? '' :
-        (bal.v >= 0.3 ? 'good' : (bal.v < 0.2 ? 'warn' : '')), help: t('rp_k_balance_help')}));
+    let baltone = '';
+    if (bal.v !== null && bal.v >= 0.3) {
+        baltone = 'good';
+    } else if (bal.v !== null && bal.v < 0.2) {
+        baltone = 'warn';
+    }
+    tiles.push(kpi(t('rp_k_balance'), bal.d, {sub: t('rp_k_balance_sub', m(ctx, 'annper', rows).d), tone: baltone,
+        help: t('rp_k_balance_help')}));
+    let detail = null;
+    if (quiz) {
+        detail = section(t('rp_tab_questions'), t('rp_questions_sub'), questionSummary(ctx));
+    } else if ((meta.criteria || []).length) {
+        detail = section(t('rp_tab_criteria'), t('rp_criteria_sub'), ladders(ctx, true));
+    }
 
     const main = h('div.fg-rp-grid-main', null,
         section(t('rp_gradedist'), t(quiz ? 'rp_gradedist_sub_quiz' : 'rp_gradedist_sub'), gradeChart(ctx, rows, 'aside'),
             attemptsNote(ctx)),
-        quiz ? section(t('rp_tab_questions'), t('rp_questions_sub'), questionSummary(ctx)) :
-            ((meta.criteria || []).length ? section(t('rp_tab_criteria'), t('rp_criteria_sub'), ladders(ctx, true)) : null));
+        detail);
     return h('div.fg-rp-overview', null,
         h('div.fg-rp-hero', null, pipeline(ctx)),
         h('div.fg-rp-kpis', null, tiles),
@@ -429,8 +505,7 @@ const critByMarker = ctx => {
         crits.map((c, i) => {
             const v = S.mean(mine.map(r => r.levels[c.id] === undefined ? null : r.levels[c.id] / (c.levels.length - 1)));
             const d = v === null || cohort[i] === null ? null : v - cohort[i];
-            const cls = d === null ? '' : (d > 0.12 ? 'is-up2' : d > 0.05 ? 'is-up1' : d < -0.12 ? 'is-down2' : d < -0.05 ?
-                'is-down1' : 'is-even');
+            const cls = heatClass(d);
             return tip(h('td', {"class": 'is-num fg-rp-heat ' + cls}, d === null ? '–' : (d > 0 ? '+' : '') + Math.round(d * 100)),
                 t('rp_heat_tip', {name: c.name, pts: d === null ? '–' : Math.round(d * 100)}));
         }),
@@ -511,8 +586,7 @@ const questionSummary = ctx => {
         return [{v: sl.slot, d: t('rp_qlabel', {n: sl.slot, name: sl.name}), onClick: () => ctx.app.act({filters:
             {question: [String(sl.slot)]}, tab: 'questions'})}, {v: g.length, d: String(g.length)},
         {v: mine.length - g.length, d: String(mine.length - g.length)}, {v: fac, d: fac === null ? '–' : S.fmt(fac, 0) + '%'},
-        {v: disc, d: disc === null ? '–' : S.fmt(disc, 2), cls: disc === null ? '' : (disc < 0.1 ? 'is-warn' : disc >= 0.3 ?
-            'is-good' : '')}];
+        {v: disc, d: disc === null ? '–' : S.fmt(disc, 2), cls: discTone(disc, 'is-warn', 'is-good')}];
     }), {sort: 0});
 };
 
@@ -538,10 +612,10 @@ const questions = ctx => {
             h('div.fg-rp-kpis.is-small', null,
                 kpi(t('rp_q_marked'), `${g.length} / ${mine.length}`),
                 kpi(t('rp_q_facility'), fac === null ? '–' : S.fmt(fac, 0) + '%', {help: t('rp_q_facility_help'),
-                    tone: fac === null ? '' : (fac < 30 || fac > 90 ? 'warn' : '')}),
+                    tone: fac !== null && (fac < 30 || fac > 90) ? 'warn' : ''}),
                 kpi(t('rp_q_sd'), S.fmt(S.sd(g.map(r => r.pct)), 0) + '%'),
                 kpi(t('rp_q_disc'), disc === null ? '–' : S.fmt(disc, 2), {help: t('rp_q_disc_help'),
-                    tone: disc === null ? '' : (disc < 0.1 ? 'warn' : disc >= 0.3 ? 'good' : '')}),
+                    tone: discTone(disc, 'warn', 'good')}),
                 kpi(t('rp_q_words'), S.fmt(S.median(mine.map(r => r.words)), 0), {help: t('rp_q_words_help')}),
                 kpi(t('rp_q_wait'), m(ctx, 'turnmed', mine).d)),
             h('div.fg-rp-two', null, h('div', null, h('h3', null, t('rp_gradedist')), gradeChart(ctx, mine, true)),
@@ -630,8 +704,14 @@ const feedback = ctx => {
         ({label: t(l), value: tot(k), display: String(tot(k))}));
     sources.push({label: t('rp_src_auto'), value: tot('autoaccepted') + tot('autoedited'),
         display: String(tot('autoaccepted') + tot('autoedited'))});
-    const dist = [[0, 0], [1, 2], [3, 5], [6, 10], [11, 1e9]].map(([a, b]) => ({label: b > 1e8 ? '11+' : (a === b ? String(a) :
-        `${a}–${b}`), value: g.filter(r => r.ann.total >= a && r.ann.total <= b).length}));
+    const rangeLabel = (a, b) => {
+        if (b > 1e8) {
+            return '11+';
+        }
+        return a === b ? String(a) : `${a}–${b}`;
+    };
+    const dist = [[0, 0], [1, 2], [3, 5], [6, 10], [11, 1e9]].map(([a, b]) => ({label: rangeLabel(a, b),
+        value: g.filter(r => r.ann.total >= a && r.ann.total <= b).length}));
     const bym = byMarker(rows);
     return h('div.fg-rp-stack', null,
         h('div.fg-rp-kpis', null,

@@ -34,6 +34,7 @@ const DAY = 86400;
  * @param {Object} ctx {meta, rows (filtered), all (unfiltered), boot}
  * @returns {Array} [{tone, title, text, action: {label, filters, tab}}]
  */
+// eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
 export const find = ctx => {
     const {meta, rows, boot} = ctx;
     const out = [];

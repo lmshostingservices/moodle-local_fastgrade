@@ -357,6 +357,7 @@ const junk = w => w.length >= 4 && !/\d/.test(w) && (!/[aeiouy]/.test(w) || /[^a
  * @param {Object} opts {tokens, sentences, question, template, topic (words of the criteria), items (ideas found)}
  * @returns {Object} {issues: [{code, level, detail}], words, effectivewords, dupsentences, listy}
  */
+// eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
 export const analyse = (text, opts) => {
     const o = opts || {};
     const tk = o.tokens || [];

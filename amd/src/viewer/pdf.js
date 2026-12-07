@@ -43,7 +43,7 @@ const STAMPS = {
     cross: 'M-6-6l12 12M6-6l-12 12',
     query: 'M-4-5a4.5 4.5 0 1 1 6 4c-1.3.6-2 1.4-2 2.6v.8M0 7.5v.5',
 };
-const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
 
 export default class PdfViewer {
     /**
@@ -300,7 +300,7 @@ export default class PdfViewer {
         // The zoom this render is for. The zoom can change while a page draws (the layout settles just after the
         // screen opens); the page is then drawn again, so it is never left at the old size.
         const scale = this.scale;
-        const dpr = DPR();
+        const dpr = pixelRatio();
         const w = Math.round(p.w * scale);
         const hh = Math.round(p.h * scale);
         try {
@@ -758,15 +758,15 @@ export default class PdfViewer {
             const code = this.host.markCode || 'M1';
             const [mx, my] = this.markSpot(p, x0, y0);
             this.app.annotations.create({docref: this.docref, page: p.n, type: 'stamp',
-                polarity: code === 'A0' ? 'improvement' : (code === 'ft' ? 'neutral' : 'positive'),
+                polarity: {A0: 'improvement', ft: 'neutral'}[code] || 'positive',
                 anchor: {x: mx, y: my}, style: {stamp: 'mark', code, colour: MARKCOLOUR[code]}});
             return;
         }
         if (['tick', 'cross', 'query'].includes(tool)) {
-            const pol = tool === 'tick' ? 'positive' : (tool === 'cross' ? 'improvement' : 'neutral');
+            const pol = {tick: 'positive', cross: 'improvement', query: 'neutral'}[tool];
+            const colour = {tick: COLOURS.green, cross: COLOURS.amber, query: COLOURS.blue}[tool];
             this.app.annotations.create({docref: this.docref, page: p.n, type: 'stamp', polarity: pol,
-                anchor: {x: x0, y: y0}, style: {stamp: tool, colour: tool === 'tick' ? COLOURS.green :
-                    (tool === 'cross' ? COLOURS.amber : COLOURS.blue)}});
+                anchor: {x: x0, y: y0}, style: {stamp: tool, colour}});
             return;
         }
         if (tool === 'text') {
@@ -920,6 +920,7 @@ export default class PdfViewer {
      * @param {Object} a
      * @returns {SVGElement|null}
      */
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     shapeEl(a) {
         const an = a.anchor || {};
         const st = a.style || {};
@@ -1115,7 +1116,10 @@ export default class PdfViewer {
         }
         const top = this.cardTop(a);
         const p = this.pages[(a.page || 1) - 1];
-        const y = top !== null ? top : (p ? p.el.offsetTop : 0);
+        let y = top;
+        if (y === null) {
+            y = p ? p.el.offsetTop : 0;
+        }
         this.scroll.scrollTo({top: Math.max(0, y - this.scroll.clientHeight / 3), behavior: 'smooth'});
         this.hoverMark(id, true);
         setTimeout(() => this.hoverMark(id, false), 900);

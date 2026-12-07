@@ -119,7 +119,10 @@ export default class SheetViewer {
             for (let c = 0; c < cols; c++) {
                 const cell = row[c] || null;
                 const ref = colName(c) + (r + 1);
-                const shown = cell ? (this.formulas && cell.f ? '=' + cell.f : (cell.v ?? '')) : '';
+                let shown = '';
+                if (cell) {
+                    shown = this.formulas && cell.f ? '=' + cell.f : (cell.v ?? '');
+                }
                 const td = h('td', {dataset: {ref}, "class": (cell && cell.f ? 'has-formula ' : '') +
                     (cell && typeof cell.v === 'number' ? 'is-num' : ''), tabindex: '-1'}, String(shown));
                 td.addEventListener('click', () => this.pick(td, cell, ref));
@@ -147,8 +150,11 @@ export default class SheetViewer {
         this.grid.querySelectorAll('td.is-picked').forEach(x => x.classList.remove('is-picked'));
         td.classList.add('is-picked');
         this.fx.querySelector('.fg-fx-ref').textContent = ref;
-        this.fx.querySelector('.fg-fx-val').textContent = cell ? (cell.f ? '=' + cell.f + '   →   ' + (cell.v ?? '') :
-            String(cell.v ?? '')) : '';
+        let fxval = '';
+        if (cell) {
+            fxval = cell.f ? '=' + cell.f + '   →   ' + (cell.v ?? '') : String(cell.v ?? '');
+        }
+        this.fx.querySelector('.fg-fx-val').textContent = fxval;
         const existing = this.app.annotations.forDoc(this.docref).find(a => a.page === this.sheet + 1 && a.anchor &&
             a.anchor.cell === ref);
         if (existing) {
@@ -325,6 +331,7 @@ export default class SheetViewer {
                 row = row || [];
                 const label = row.find(cell => cell && typeof cell.v === 'string' && num(cell.v) === null);
                 const totalrow = label && /\b(total|grand total|subtotal|sum)\b/i.test(label.v);
+                // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
                 row.forEach((cell, c) => {
                     const v = cell ? num(cell.v) : null;
                     if (v === null || !(totalcols.has(c) || totalrow)) {

@@ -120,6 +120,7 @@ const group = (title, list, t) => {
  * @param {Function} t strings
  * @returns {HTMLElement}
  */
+// eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
 export const result = (r, view, t) => {
     const box = el('div', 'fg-if-result');
     const v = view || {};

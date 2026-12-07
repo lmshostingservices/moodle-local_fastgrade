@@ -85,6 +85,7 @@ export const autoPct = (r, meta) => {
  * @param {Object} meta
  * @returns {{dims: Array, measures: Array}}
  */
+// eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
 export const build = meta => {
     const quiz = meta.kind === 'quiz';
     const markers = meta.markers || {};
@@ -131,15 +132,24 @@ export const build = meta => {
         if (quiz) {
             return [{value: 'ontime', label: t('rp_ontime')}];
         }
-        return [r.late > 0 ? {value: 'late', label: t('rp_late')} : (r.ext ? {value: 'ext', label: t('rp_extension')} :
-            {value: 'ontime', label: t('rp_ontime')})];
+        if (r.late > 0) {
+            return [{value: 'late', label: t('rp_late')}];
+        }
+        return [r.ext ? {value: 'ext', label: t('rp_extension')} : {value: 'ontime', label: t('rp_ontime')}];
     }, ['ontime', 'ext', 'late', 'none']);
     dim('turnband', t('rp_d_turnband'), r => {
         if (r.turnaround === null || r.turnaround === undefined) {
             return [{value: 'none', label: t('rp_notmarked')}];
         }
         const d = r.turnaround / DAY;
-        const v = d < 2 ? 't0' : (d < 7 ? 't1' : (d <= meta.sla ? 't2' : 't3'));
+        let v = 't3';
+        if (d < 2) {
+            v = 't0';
+        } else if (d < 7) {
+            v = 't1';
+        } else if (d <= meta.sla) {
+            v = 't2';
+        }
         return [{value: v, label: t('rp_turn_' + v, meta.sla)}];
     }, ['t0', 't1', 't2', 't3', 'none']);
     dim('attempt', t('rp_d_attempt'), r => [{value: String(r.attempt), label: t('rp_attemptn', r.attempt)}]);
@@ -158,7 +168,14 @@ export const build = meta => {
         }
         const p = r.ann.positive > 0;
         const i = r.ann.improvement > 0;
-        const v = p && i ? 'both' : (p ? 'pos' : (i ? 'imp' : 'neither'));
+        let v = 'neither';
+        if (p && i) {
+            v = 'both';
+        } else if (p) {
+            v = 'pos';
+        } else if (i) {
+            v = 'imp';
+        }
         return [{value: v, label: t('rp_bal_' + v)}];
     }, ['both', 'pos', 'imp', 'neither', 'none']);
     dim('automarked', t('rp_d_automarked'), r => [r.auto ? {value: 'yes', label: t('rp_automarked')} :

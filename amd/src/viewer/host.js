@@ -342,6 +342,7 @@ export default class ViewerHost {
     /**
      * Annotation toolbar for the current viewer.
      */
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     renderToolbar() {
         const v = this.viewer;
         const bits = [];

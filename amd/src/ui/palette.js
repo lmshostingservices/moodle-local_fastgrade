@@ -26,6 +26,19 @@ import {t} from 'local_fastgrade/lib/str';
 import * as Shortcuts from 'local_fastgrade/ui/shortcuts';
 import * as Settings from 'local_fastgrade/ui/settings';
 
+/**
+ * The state line shown under a student in the palette.
+ *
+ * @param {Object} p Participant.
+ * @returns {string}
+ */
+const personState = p => {
+    if (p.needsgrading) {
+        return t('state_needs');
+    }
+    return p.graded ? (p.grade || t('state_done')) : t('state_nosubmission');
+};
+
 export default class Palette {
     /**
      * Constructor.
@@ -92,8 +105,7 @@ export default class Palette {
         const draw = () => {
             const q = input.value.trim().toLowerCase();
             const people = app.store.get('participants').filter(p => !q || p.person.fullname.toLowerCase().includes(q))
-                .slice(0, 12).map(p => ({label: p.person.fullname, sub: p.needsgrading ? t('state_needs') :
-                    (p.graded ? (p.grade || t('state_done')) : t('state_nosubmission')), icon: 'user', run: () => app.open(p)}));
+                .slice(0, 12).map(p => ({label: p.person.fullname, sub: personState(p), icon: 'user', run: () => app.open(p)}));
             const acts = only === 'students' ? [] : this.actions().filter(a => !q || a.label.toLowerCase().includes(q));
             results = q ? [...people, ...acts] : [...acts.slice(0, 6), ...people];
             index = Math.min(index, Math.max(0, results.length - 1));

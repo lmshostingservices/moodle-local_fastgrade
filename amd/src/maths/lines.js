@@ -105,6 +105,17 @@ const removeRules = (ink, w, h) => {
     const slopes = [];
     const rules = [];
     const at = (x, y) => (y >= 0 && y < h && x >= 0 && x < w ? ink[y * w + x] : 0);
+    // The nearest ink to the right (up to 12 px, allowing a small drift up or down), or null.
+    const nextRight = (cx, cy) => {
+        for (let dx = 1; dx <= 12; dx++) {
+            for (const dy of dx > 4 ? [0, -1, 1, -2, 2] : [0, -1, 1]) {
+                if (at(cx + dx, cy + dy)) {
+                    return [cx + dx, cy + dy];
+                }
+            }
+        }
+        return null;
+    };
     for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
             const i = y * w + x;
@@ -115,15 +126,7 @@ const removeRules = (ink, w, h) => {
             let cx = x;
             let cy = y;
             for (;;) {
-                let next = null;
-                for (let dx = 1; dx <= 12 && !next; dx++) {
-                    for (const dy of dx > 4 ? [0, -1, 1, -2, 2] : [0, -1, 1]) {
-                        if (at(cx + dx, cy + dy)) {
-                            next = [cx + dx, cy + dy];
-                            break;
-                        }
-                    }
-                }
+                const next = nextRight(cx, cy);
                 if (!next) {
                     break;
                 }
@@ -174,6 +177,17 @@ const removeVerticals = (ink, w, h) => {
     const long = Math.round(h * 0.2);
     const seen = new Uint8Array(w * h);
     const at = (x, y) => (y >= 0 && y < h && x >= 0 && x < w ? ink[y * w + x] : 0);
+    // The nearest ink below (up to 14 px, allowing a small drift left or right), or null.
+    const nextDown = (cx, cy) => {
+        for (let dy = 1; dy <= 14; dy++) {
+            for (const dx of dy > 4 ? [0, -1, 1, -2, 2] : [0, -1, 1]) {
+                if (at(cx + dx, cy + dy)) {
+                    return [cx + dx, cy + dy];
+                }
+            }
+        }
+        return null;
+    };
     for (let x = 0; x < w; x++) {
         for (let y = 0; y < h; y++) {
             const i = y * w + x;
@@ -184,15 +198,7 @@ const removeVerticals = (ink, w, h) => {
             let cx = x;
             let cy = y;
             for (;;) {
-                let next = null;
-                for (let dy = 1; dy <= 14 && !next; dy++) {
-                    for (const dx of dy > 4 ? [0, -1, 1, -2, 2] : [0, -1, 1]) {
-                        if (at(cx + dx, cy + dy)) {
-                            next = [cx + dx, cy + dy];
-                            break;
-                        }
-                    }
-                }
+                const next = nextDown(cx, cy);
                 if (!next) {
                     break;
                 }
@@ -265,6 +271,7 @@ const bandInk = (s, w, y0, y1, left, right) => {
  * @returns {Array} [{x0, x1, y0, y1, slope, box: [x0, y0, x1, y1]}] in the image's pixels; y0 and y1 are the
  *     row's top and bottom at x = 0, so at x the row spans y0 + x * slope to y1 + x * slope.
  */
+// eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
 export const findLines = img => {
     const {width: w, height: h} = img;
     const ink = inkMask(img);

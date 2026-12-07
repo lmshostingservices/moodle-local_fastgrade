@@ -57,7 +57,10 @@ export const predict = (text, rules, crit) => {
     if (!total) {
         return 'none';
     }
-    return met === total ? 'met' : (met / total >= 0.5 ? 'partial' : 'none');
+    if (met === total) {
+        return 'met';
+    }
+    return met / total >= 0.5 ? 'partial' : 'none';
 };
 
 /**
@@ -133,13 +136,13 @@ export const open = (app, criteria, items, rulesets = null) => {
         const chips = phrases.map(p => h('label.fg-check.is-chip', null, h('input', {type: 'checkbox', value: p}), p));
         return h('section.fg-bench', null,
             h('div.fg-auto-card-head', null, h('strong', null, c.label),
-                h('span.fg-chip', {"class": pct >= 90 ? 'is-ok' : (pct >= 70 ? 'is-amber' : 'is-muted')},
+                h('span.fg-chip', {"class": (pct >= 90 && 'is-ok') || (pct >= 70 && 'is-amber') || 'is-muted'},
                     t('bench_agree', {pct, n}))),
             rows.length ? h('details', null, h('summary', null, t('bench_disagree', rows.length)),
                 h('ul.fg-auto-list', null, rows.slice(0, 30).map(r => h('li.is-miss', null,
                     h('button.fg-link-btn', {type: 'button', onclick: () => openItem(app, r.it)}, r.it.name),
                     h('small', null, t('bench_row', {human: r.hm ? t('bench_met') : t('bench_notmet'), rule: t('cov_' +
-                        (r.p === 'met' ? 'covered' : (r.p === 'partial' ? 'partial' : 'missing')))})))))) :
+                        ((r.p === 'met' && 'covered') || (r.p === 'partial' && 'partial') || 'missing'))})))))) :
                 h('p.fg-small', null, t('bench_alldone')),
             phrases.length ? h('div.fg-bench-phrases', null, h('p.fg-small.fg-muted', null, t('bench_phrases')),
                 h('div.fg-syn-boxes', null, chips),

@@ -22,8 +22,7 @@
  */
 
 import {h, icon} from 'local_fastgrade/lib/dom';
-import * as Str from 'local_fastgrade/lib/str';
-import {t} from 'local_fastgrade/lib/str';
+import {load as loadStrings, t} from 'local_fastgrade/lib/str';
 import Store from 'local_fastgrade/lib/store';
 import * as Tooltip from 'local_fastgrade/ui/tooltip';
 import * as Toast from 'local_fastgrade/ui/toast';
@@ -38,7 +37,7 @@ import * as Export from 'local_fastgrade/annotate/export';
  */
 export const init = selector => {
     const boot = JSON.parse(document.querySelector(selector).textContent);
-    Str.load(boot.strings);
+    loadStrings(boot.strings);
     const fb = boot.feedback;
     const mount = document.getElementById('fg-app');
     const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;

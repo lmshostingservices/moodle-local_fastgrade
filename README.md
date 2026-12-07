@@ -1,5 +1,11 @@
 # Fast Grade (local_fastgrade)
 
+## Summary
+
+Fast marking for Moodle assignments and quiz essays: annotate, use rubrics and comment banks, and release feedback in one screen.
+
+## Description
+
 Fast Grade replaces two Moodle marking screens:
 
 - the assignment grader

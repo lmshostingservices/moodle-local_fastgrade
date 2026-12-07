@@ -94,6 +94,19 @@ const copy = async(text, el) => {
 };
 
 /**
+ * The line that says whether a typed final answer matched.
+ *
+ * @param {Object} answer Result of the answer check.
+ * @returns {string}
+ */
+const answerText = answer => {
+    if (answer.ok) {
+        return t('maths_answer_ok');
+    }
+    return answer.want ? t('maths_answer_wrong', answer.want) : t('maths_answer_check');
+};
+
+/**
  * Settings for the maths working check: the model answer, the student guide to copy into the question and a
  * box to try typed working against the engine.
  *
@@ -120,8 +133,7 @@ const mathsBody = (app, rule) => {
             h('li.is-unread', null, t('maths_nolines')),
         res.answer && res.answer.ok !== null ? h('li', {"class": res.answer.ok ? 'is-ok' : 'is-slip'},
             h('span.fg-maths-ic', {'aria-hidden': 'true'}, res.answer.ok ? '✓' : '!'),
-            h('span', null, res.answer.ok ? t('maths_answer_ok') :
-                (res.answer.want ? t('maths_answer_wrong', res.answer.want) : t('maths_answer_check')))) : null);
+            h('span', null, answerText(res.answer))) : null);
     };
     const typedGuide = h('pre.fg-maths-guide', null, t('maths_guide_typed'));
     const photoGuide = h('pre.fg-maths-guide', null, t('maths_guide_photo'));
@@ -219,6 +231,7 @@ export const open = (app, criteria, onsaved, start, ctx = {}) => {
             rule.config[key] = isNaN(parseInt(e.target.value, 10)) ? e.target.value : parseInt(e.target.value, 10);
         }}, options.map(([v, l]) => h('option', {value: v, selected: String(rule.config[key]) === String(v)}, l))));
 
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     const ruleBody = (rule, crit) => {
         const c = rule.config;
         switch (rule.kind) {

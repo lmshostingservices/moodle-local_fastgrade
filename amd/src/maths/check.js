@@ -441,8 +441,12 @@ export const checker = ce => {
             Math.abs(v - n / d) < 1e-9 && Math.abs(n) % d !== 0);
         return fr ? `${fr[1]}/${fr[0]}` : String(r);
     }).join(', ');
-    const label = set => set.length > MANY ? 'x = ' + fmt(set.slice(0, 3)).split(', ').join(' or x = ') + ' or …' :
-        (set.length ? 'x = ' + fmt(set).split(', ').join(' or x = ') : 'no solutions');
+    const label = set => {
+        if (set.length > MANY) {
+            return 'x = ' + fmt(set.slice(0, 3)).split(', ').join(' or x = ') + ' or …';
+        }
+        return set.length ? 'x = ' + fmt(set).split(', ').join(' or x = ') : 'no solutions';
+    };
 
     /**
      * Whether a line is a check rather than an answer: plain arithmetic with no unknown ("2(6) + 5 = 17", true or
@@ -489,6 +493,7 @@ export const checker = ce => {
             return [a, b].every(l => hasY(texOf(l))) && ![a, b].some(l => /dy|dx/.test(l.typed || texOf(l)));
         };
         let sysOn = startSys(0);
+        // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
         lines.forEach((ln, i) => {
             let cur;
             if (ln.restart && i) {
@@ -696,6 +701,7 @@ export const checker = ce => {
      * @param {Object} opts {answer: typed model answer, question: question text}
      * @returns {Object} {lines, steps, slips, answer: {ok, have, want}|null}
      */
+    // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
     const checkText = (text, opts = {}) => {
         const lines = mathsLines(text);
         let question = null;
@@ -728,7 +734,10 @@ export const checker = ce => {
             const wrong = end.value.alts.filter(a => !sols.some(sol => sysHolds({alts: [a]}, sol, approx))).length;
             let ok = held === sols.length && !wrong && end.value.alts.every(a => a.length >= 2);
             let have = end.typed;
-            let partial = ok ? 1 : (wrong ? 0 : held / sols.length);
+            let partial = 1;
+            if (!ok) {
+                partial = wrong ? 0 : held / sols.length;
+            }
             const kn = end.value.known || {};
             if (!ok && end.value.alts.every(a => a.length === 1) && kn.x && kn.y) {
                 // "y = 2" on one line and "x = 3" on the last: the answer is both.
@@ -737,7 +746,10 @@ export const checker = ce => {
                 const xs = [...new Set(sols.map(sol => sol[0]))].sort((p, q) => p - q);
                 const ys = [...new Set(sols.map(sol => sol[1]))].sort((p, q) => p - q);
                 ok = same(kn.x, xs) && same(kn.y, ys);
-                partial = ok ? 1 : (same(kn.x, xs) || same(kn.y, ys) ? 0.5 : 0);
+                partial = 1;
+                if (!ok) {
+                    partial = same(kn.x, xs) || same(kn.y, ys) ? 0.5 : 0;
+                }
                 have = `x = ${fmt(kn.x)}, y = ${fmt(kn.y)}`;
             }
             answer = {ok, partial, have, want: sysLabel(sols), line: end};
@@ -762,7 +774,10 @@ export const checker = ce => {
             const ok = sameSet(last.value.set, want.set, tol);
             // Some of the right answers and nothing wrong is part of the answer.
             const right = last.value.set.filter(v => want.set.some(w => Math.abs(v - w) <= tol)).length;
-            const partial = ok ? 1 : (right === last.value.set.length && want.set.length ? right / want.set.length : 0);
+            let partial = 1;
+            if (!ok) {
+                partial = right === last.value.set.length && want.set.length ? right / want.set.length : 0;
+            }
             answer = {ok, partial, have: label(last.value.set), want: label(want.set), line: last};
         } else if (last && !want) {
             answer = {ok: null, have: label(last.value.set), want: '', line: last};
@@ -771,6 +786,30 @@ export const checker = ce => {
             unread: merged.filter(l => l.verdict === 'unread').length, answer};
     };
 
+    /**
+     * Key of a line that solves a system for x and y, or null.
+     *
+     * @param {string} typed Typed line.
+     * @returns {Object|null} {key, label}
+     */
+    const systemKey = typed => {
+        if (!hasY(toTex(typed)) || /dy|dx/.test(typed)) {
+            return null;
+        }
+        const sv = sysParse(toTex(typed));
+        if (!sv.solved || !sv.alts.every(a => a.length === 2)) {
+            return null;
+        }
+        const pts = sv.alts.map(a => {
+            const x = a.find(q => q.solved.v === 'x');
+            const y = a.find(q => q.solved.v === 'y');
+            return [x ? x.solved.val : NaN, y ? y.solved.val : NaN];
+        }).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+        if (!pts.every(pt => pt.every(Number.isFinite))) {
+            return null;
+        }
+        return {key: 's' + pts.map(pt => pt.map(v => v.toFixed(4)).join(',')).join('|'), label: sysLabel(pts)};
+    };
     /**
      * Final answer of a text as a set key (for grouping equal answers).
      *
@@ -781,18 +820,9 @@ export const checker = ce => {
         const lines = mathsLines(text);
         for (let i = lines.length - 1; i >= 0; i--) {
             try {
-                if (hasY(toTex(lines[i].typed)) && !/dy|dx/.test(lines[i].typed)) {
-                    const sv = sysParse(toTex(lines[i].typed));
-                    if (sv.solved && sv.alts.every(a => a.length === 2)) {
-                        const pts = sv.alts.map(a => {
-                            const x = a.find(q => q.solved.v === 'x');
-                            const y = a.find(q => q.solved.v === 'y');
-                            return [x ? x.solved.val : NaN, y ? y.solved.val : NaN];
-                        }).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-                        if (pts.every(pt => pt.every(Number.isFinite))) {
-                            return {key: 's' + pts.map(pt => pt.map(v => v.toFixed(4)).join(',')).join('|'), label: sysLabel(pts)};
-                        }
-                    }
+                const syskey = systemKey(lines[i].typed);
+                if (syskey) {
+                    return syskey;
                 }
                 const v = interpret(toTex(lines[i].typed));
                 if (v.type === 'set' && isCheck(lines[i].typed, v)) {

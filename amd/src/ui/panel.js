@@ -49,6 +49,30 @@ const fmt = n => {
 const normaliseAuto = a => ({levels: (a && a.levels) || [], remarks: (a && a.remarks) || [], feedback: !!(a && a.feedback),
     grade: !!(a && a.grade)});
 
+/**
+ * Extra class for a panel tab, so layout options can hide it.
+ *
+ * @param {string} id Tab id.
+ * @returns {string}
+ */
+const tabClass = id => {
+    if (id === 'integrity') {
+        return ' fg-integrity';
+    }
+    if (id === 'notes') {
+        return ' fg-notes-tab';
+    }
+    return id === 'bank' ? ' fg-bank-tab' : '';
+};
+
+/**
+ * The saved grade as shown in the grade box.
+ *
+ * @param {Object} gs Saved grade state.
+ * @returns {string}
+ */
+const savedGrade = gs => (gs.grade === null ? '' : fmt(gs.grade));
+
 export default class Panel {
     /**
      * Constructor.
@@ -101,7 +125,7 @@ export default class Panel {
         const gs = item.gradestate;
         const draft = item.draft;
         this.state = {
-            grade: draft && draft.grade !== undefined ? draft.grade : (gs.grade === null ? '' : fmt(gs.grade)),
+            grade: draft && draft.grade !== undefined ? draft.grade : savedGrade(gs),
             filling: new Map(),
             feedback: draft && draft.feedback !== undefined ? draft.feedback : (gs.feedback || ''),
             workflowstate: draft && draft.workflowstate ? draft.workflowstate : (gs.workflowstate || ''),
@@ -153,8 +177,7 @@ export default class Panel {
     renderTabs() {
         replace(this.tabs, this.tabList().map(([id, label, ic]) => {
             const b = h('button.fg-tab', {type: 'button', role: 'tab', 'aria-selected': String(this.tab === id),
-                "class": 'fg-tab-' + id + (id === 'integrity' ? ' fg-integrity' : (id === 'notes' ? ' fg-notes-tab' :
-                    (id === 'bank' ? ' fg-bank-tab' : ''))),
+                "class": 'fg-tab-' + id + tabClass(id),
                 onclick: () => {
                     this.tab = id;
                     this.renderTabs();
@@ -891,6 +914,7 @@ export default class Panel {
             Api.call('save_note', {cmid: this.app.cmid, userid: cur.person.id, note: ta.value})
                 .then(() => {
                     this.item.note = ta.value;
+                    return null;
                 })
                 .catch(e => toast(Api.message(e), {type: 'error'}));
         }, 800);

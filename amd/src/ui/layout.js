@@ -34,7 +34,10 @@ let lastRoot = null;
 export const applyPrefs = (root, prefs) => {
     lastPrefs = prefs;
     lastRoot = root;
-    const theme = prefs.theme === 'system' ? (media && media.matches ? 'dark' : 'light') : prefs.theme;
+    let theme = prefs.theme;
+    if (theme === 'system') {
+        theme = media && media.matches ? 'dark' : 'light';
+    }
     root.dataset.theme = theme;
     root.dataset.density = prefs.density;
     root.dataset.rail = prefs.rail;

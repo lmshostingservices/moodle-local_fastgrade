@@ -126,9 +126,16 @@ export const download = async(app, host) => {
             ft: rgb(0.04, 0.39, 0.77), A0: rgb(0.71, 0.33, 0.04)};
         const anns = app.annotations.forDoc(doc.docref).filter(a => a.status === 'active');
         let pdf;
-        const numbered = anns.filter(a => a.comment).sort((a, b) => (a.page - b.page) ||
-            (((a.anchor && (a.anchor.rects ? a.anchor.rects[0][1] : (a.anchor.rect ? a.anchor.rect[1] : a.anchor.y))) || 0) -
-            ((b.anchor && (b.anchor.rects ? b.anchor.rects[0][1] : (b.anchor.rect ? b.anchor.rect[1] : b.anchor.y))) || 0)));
+        const anchorTop = a => {
+            if (!a.anchor) {
+                return 0;
+            }
+            if (a.anchor.rects) {
+                return a.anchor.rects[0][1] || 0;
+            }
+            return (a.anchor.rect ? a.anchor.rect[1] : a.anchor.y) || 0;
+        };
+        const numbered = anns.filter(a => a.comment).sort((a, b) => (a.page - b.page) || (anchorTop(a) - anchorTop(b)));
         const num = new Map(numbered.map((a, i) => [a.clientid, i + 1]));
         const isPhoto = doc.kind === 'image' && !doc.pdfurl;
         if (doc.pdfurl) {
@@ -159,22 +166,24 @@ export const download = async(app, host) => {
                 }
                 return total;
             });
+            // eslint-disable-next-line complexity -- Long decision logic kept in one place; split it only with tests.
             anns.forEach(a => {
                 const page = pages[(a.page || 1) - 1];
                 if (!page) {
                     return;
                 }
                 const R = turn[(a.page || 1) - 1];
-                const P = Rotate.toPdf(page.getCropBox(), R);
+                const topdf = Rotate.toPdf(page.getCropBox(), R);
                 const rot = degrees(R);
                 // Upright on the page as shown: a box with its top-left corner at (x, y) in page units.
                 const box = (x, y, w, hh, opts) => {
-                    const o = P(x, y + hh);
+                    const o = topdf(x, y + hh);
                     page.drawRectangle(Object.assign({x: o.x, y: o.y, width: w, height: hh, rotate: rot}, opts));
                 };
-                const line = (x1, y1, x2, y2, opts) => page.drawLine(Object.assign({start: P(x1, y1), end: P(x2, y2)}, opts));
+                const line = (x1, y1, x2, y2, opts) =>
+                    page.drawLine(Object.assign({start: topdf(x1, y1), end: topdf(x2, y2)}, opts));
                 const text = (str, x, y, opts) => {
-                    const o = P(x, y);
+                    const o = topdf(x, y);
                     page.drawText(str, Object.assign({x: o.x, y: o.y, rotate: rot}, opts));
                 };
                 const c = COL[a.polarity] || COL.neutral;
@@ -203,7 +212,7 @@ export const download = async(app, host) => {
                         break;
                     case 'ellipse':
                         if (an.rect) {
-                            const c0 = P(an.rect[0] + an.rect[2] / 2, an.rect[1] + an.rect[3] / 2);
+                            const c0 = topdf(an.rect[0] + an.rect[2] / 2, an.rect[1] + an.rect[3] / 2);
                             const [xs, ys] = R % 180 ? [an.rect[3] / 2, an.rect[2] / 2] : [an.rect[2] / 2, an.rect[3] / 2];
                             page.drawEllipse({x: c0.x, y: c0.y, xScale: xs, yScale: ys, borderColor: colour, borderWidth: 1.5});
                         }
@@ -240,7 +249,7 @@ export const download = async(app, host) => {
                             break;
                         }
                         const glyph = {tick: 'OK', cross: 'X', query: '?'}[(a.style || {}).stamp] || '*';
-                        const c0 = P(an.x, an.y);
+                        const c0 = topdf(an.x, an.y);
                         page.drawCircle({x: c0.x, y: c0.y, size: 9, borderColor: colour, borderWidth: 1, color: rgb(1, 1, 1),
                             opacity: 0.85});
                         text(glyph, an.x - bold.widthOfTextAtSize(glyph, 8) / 2, an.y + 3, {size: 8, font: bold, color: colour});
@@ -256,7 +265,7 @@ export const download = async(app, host) => {
                 const n = num.get(a.clientid);
                 if (n && rects.length) {
                     const r = rects[0];
-                    const c0 = P(r[0] - 7, r[1] + 5);
+                    const c0 = topdf(r[0] - 7, r[1] + 5);
                     page.drawCircle({x: c0.x, y: c0.y, size: 6.5, color: colour});
                     const label = String(n);
                     text(label, r[0] - 7 - bold.widthOfTextAtSize(label, 7) / 2, r[1] + 7.5, {size: 7, font: bold,

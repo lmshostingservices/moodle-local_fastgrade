@@ -140,6 +140,10 @@ const resolveState = async st => {
                         Speech.install().then(ok => {
                             toast(ok ? t('speech_installed') : t('speech_installfailed'), {type: ok ? 'ok' : 'error'});
                             resolve(ok);
+                            return ok;
+                        }).catch(() => {
+                            toast(t('speech_installfailed'), {type: 'error'});
+                            resolve(false);
                         });
                     }},
                 ],
@@ -168,8 +172,12 @@ const resolveState = async st => {
         toast(t('speech_off'), {type: 'info'});
         return false;
     }
-    const reason = st.reason === 'insecure' ? t('speech_insecure') :
-        (st.reason === 'noondevice' ? t('speech_noondevice') : t('speech_nobrowser'));
+    let reason = t('speech_nobrowser');
+    if (st.reason === 'insecure') {
+        reason = t('speech_insecure');
+    } else if (st.reason === 'noondevice') {
+        reason = t('speech_noondevice');
+    }
     Dialog.open({
         title: t('speech_unavailable_title'),
         body: h('div', null, h('p', null, reason), h('p.fg-muted', null, t('speech_os_hint'))),
