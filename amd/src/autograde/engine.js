@@ -1104,13 +1104,22 @@ export const coverage = (text, points, question = '') => {
     };
     const svecs = sstems.map(vec);
     const ssets = sstems.map(st => new Set(st));
+    // A key point can itself be negative ("Never stand directly behind an animal"): its negated words
+    // are then matched against what the sentence negates, so "I never stand behind them" covers it.
+    const rvecs = sents.map(s => vec(contentStems(s.text, none)));
+    // Whether a point word is said the opposite way round in sentence i.
+    const opposite = (w, pneg, i) => rawsets[i].has(w) && (pneg.has(w) ? ssets[i].has(w) : !ssets[i].has(w));
     return points.map((p, pi) => {
         const pst = pstems[pi];
         const pset = new Set(pst);
         const skip = w => qstems.has(w) && !pset.has(w);
         const pv = vec(pst);
+        const ppos = new Set(contentStems(p, none, 'positive'));
+        const pneg = new Set([...pset].filter(w => !ppos.has(w)));
         let best = {score: 0, i: -1, neg: false};
-        svecs.forEach((sv, i) => {
+        svecs.forEach((posv, i) => {
+            const sv = pneg.size ? rvecs[i] : posv;
+            const sset = pneg.size ? new Set([...pset].filter(w => rawsets[i].has(w) && !opposite(w, pneg, i))) : ssets[i];
             let dot = 0;
             let snorm = 0;
             sv.v.forEach((y, w) => {
@@ -1126,11 +1135,11 @@ export const coverage = (text, points, question = '') => {
             });
             const cos = dot / (pv.norm * (Math.sqrt(snorm) || 1));
             // Share of the point's words found in the sentence (alignment).
-            const align = pset.size ? [...pset].filter(w => ssets[i].has(w)).length / pset.size : 0;
+            const align = pset.size ? [...pset].filter(w => sset.has(w)).length / pset.size : 0;
             // A pair has to do clearly better than its sentences to be chosen.
             let score = (0.5 * Math.min(1, cos) + 0.5 * Math.min(1, align)) * (sents[i].pair ? 0.92 : 1);
             // A point word the sentence negates ("were not consulted") weakens the match.
-            const neg = [...pset].some(w => rawsets[i].has(w) && !ssets[i].has(w));
+            const neg = [...pset].some(w => opposite(w, pneg, i));
             if (neg) {
                 score *= 0.55;
             }
@@ -1148,7 +1157,7 @@ export const coverage = (text, points, question = '') => {
         let negated = best.neg;
         rawsets.forEach((set, i) => {
             const align = pset.size ? [...pset].filter(w => set.has(w)).length / pset.size : 0;
-            if (align >= 0.6 && [...pset].some(w => set.has(w) && !ssets[i].has(w))) {
+            if (align >= 0.6 && [...pset].some(w => opposite(w, pneg, i))) {
                 negated = true;
                 if (best.i < 0 || best.score < 0.3) {
                     best = {score: 0.3, i, neg: true};

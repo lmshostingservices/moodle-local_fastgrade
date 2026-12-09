@@ -747,12 +747,29 @@ class text {
         };
         $svecs = array_map($vec, $sstems);
         $ssets = array_map(fn($st) => array_fill_keys($st, true), $sstems);
+        // A key point can itself be negative ("Never stand directly behind an animal"): its negated words
+        // are then matched against what the sentence negates, so "I never stand behind them" covers it.
+        $rvecs = array_map(fn($s) => $vec(self::content_stems($s['text'])), $sents);
+        $opposite = fn(string $w, array $pneg, int $i): bool => isset($rawsets[$i][$w]) &&
+            (isset($pneg[$w]) ? isset($ssets[$i][$w]) : !isset($ssets[$i][$w]));
         $out = [];
         foreach ($points as $pi => $p) {
             $pset = array_fill_keys($pstems[$pi], true);
             $pv = $vec($pstems[$pi]);
+            $ppos = array_fill_keys(self::content_stems((string)$p, 'positive'), true);
+            $pneg = array_diff_key($pset, $ppos);
             $best = ['score' => 0.0, 'i' => -1, 'neg' => false];
-            foreach ($svecs as $i => $sv) {
+            foreach ($svecs as $i => $posv) {
+                $sv = $pneg ? $rvecs[$i] : $posv;
+                $sset = $ssets[$i];
+                if ($pneg) {
+                    $sset = [];
+                    foreach ($pset as $w => $unused) {
+                        if (isset($rawsets[$i][$w]) && !$opposite($w, $pneg, $i)) {
+                            $sset[$w] = true;
+                        }
+                    }
+                }
                 $dot = 0.0;
                 $snorm = 0.0;
                 foreach ($sv['v'] as $w => $y) {
@@ -766,11 +783,11 @@ class text {
                     }
                 }
                 $cos = $dot / ($pv['norm'] * (sqrt($snorm) ?: 1));
-                $align = $pset ? count(array_intersect_key($pset, $ssets[$i])) / count($pset) : 0;
+                $align = $pset ? count(array_intersect_key($pset, $sset)) / count($pset) : 0;
                 $score = (0.5 * min(1, $cos) + 0.5 * min(1, $align)) * (!empty($sents[$i]['pair']) ? 0.92 : 1);
                 $neg = false;
                 foreach ($pset as $w => $unused) {
-                    if (isset($rawsets[$i][$w]) && !isset($ssets[$i][$w])) {
+                    if ($opposite($w, $pneg, $i)) {
                         $neg = true;
                     }
                 }
@@ -787,7 +804,7 @@ class text {
                 $align = $pset ? count(array_intersect_key($pset, $set)) / count($pset) : 0;
                 $someneg = false;
                 foreach ($pset as $w => $unused) {
-                    if (isset($set[$w]) && !isset($ssets[$i][$w])) {
+                    if ($opposite($w, $pneg, $i)) {
                         $someneg = true;
                     }
                 }

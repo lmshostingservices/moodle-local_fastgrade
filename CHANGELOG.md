@@ -2,6 +2,14 @@
 
 All notable changes to the Fast Grade (local_fastgrade) plugin are documented here.
 
+## 1.6.2 - 2026-12-09
+
+### Fixed
+- Auto-marking and Instant Feedback no longer treat a correct negative answer as the opposite of a negative key point. A key point such as "Never stands directly behind an animal" is now covered by "I never stand right behind them"; before, it was shown as "mentioned, but says the opposite" and the answer lost credit. Saying the opposite ("I always stand directly behind the animal") is still flagged.
+- Both engines (browser and server) are fixed and tested against the same shared cases (88 browser cases, all passing).
+
+No settings change and nothing to do after upgrading.
+
 ## 1.6.1 - 2026-12-07
 
 Code-quality release: passes Moodle's plugin checks (coding style, documentation comments, stylesheet, JavaScript). No changes to features or settings.

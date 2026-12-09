@@ -486,6 +486,24 @@
       "status": [
         "partial"
       ]
+    },
+    {
+      "text": "I never stand right behind them and I wear proper boots.",
+      "points": [
+        "Never stands directly behind an animal"
+      ],
+      "status": [
+        "covered"
+      ]
+    },
+    {
+      "text": "I always stand directly behind the animal to push it.",
+      "points": [
+        "Never stands directly behind an animal"
+      ],
+      "status": [
+        "partial"
+      ]
     }
   ],
   "analyse": [
