@@ -36,8 +36,29 @@ const STEPS = 24000;
  * @param {string} s
  * @returns {string}
  */
+/**
+ * The one unknown a line of working uses, when it is not x ("D" in "D = 450 / 10"), or ''.
+ *
+ * @param {string} s
+ * @returns {string}
+ */
+export const otherUnknown = s => {
+    const letters = new Set(String(s).match(/(?<![A-Za-z\\])[A-Za-z](?![A-Za-z])/g) || []);
+    if (letters.size === 1 && !letters.has('x') && !letters.has('y') && !letters.has('e') && !letters.has('i')) {
+        return [...letters][0];
+    }
+    return '';
+};
+
 export const toTex = s => {
-    let x = String(s).trim()
+    let x = String(s).trim();
+    // Working in one unknown other than x ("D = 450 / 10" for a dose, "t = 12 / 4" for a time) is checked
+    // exactly like working in x: the engine solves for x, and some capitals (D, N) are names it keeps for itself.
+    const v = otherUnknown(x);
+    if (v) {
+        x = x.replace(new RegExp('(?<![A-Za-z\\\\])' + v + '(?![A-Za-z])', 'g'), 'x');
+    }
+    x = x
         .replace(/[×*]/g, '\\times ').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/≤|<=/g, '\\leq ')
         .replace(/≥|>=/g, '\\geq ').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, '\\pi ')
         .replace(/[₀-₉]/g, d => '_' + '₀₁₂₃₄₅₆₇₈₉'.indexOf(d));
@@ -441,11 +462,14 @@ export const checker = ce => {
             Math.abs(v - n / d) < 1e-9 && Math.abs(n) % d !== 0);
         return fr ? `${fr[1]}/${fr[0]}` : String(r);
     }).join(', ');
+    // The unknown's name as the student wrote it ("D"), for messages; set for each chain that is checked.
+    let vname = 'x';
     const label = set => {
+        const v = vname + ' = ';
         if (set.length > MANY) {
-            return 'x = ' + fmt(set.slice(0, 3)).split(', ').join(' or x = ') + ' or …';
+            return v + fmt(set.slice(0, 3)).split(', ').join(' or ' + v) + ' or …';
         }
-        return set.length ? 'x = ' + fmt(set).split(', ').join(' or x = ') : 'no solutions';
+        return set.length ? v + fmt(set).split(', ').join(' or ' + v) : 'no solutions';
     };
 
     /**
@@ -473,6 +497,7 @@ export const checker = ce => {
      * @returns {Array} per line {verdict: question|ok|slip|ft|unread|unchecked, reason, value}
      */
     const checkChain = (lines, opts = {}) => {
+        vname = otherUnknown(lines.map(l => l.typed || '').join(' ')) || 'x';
         const out = [];
         let prev = null;
         let question = opts.question || null;

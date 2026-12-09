@@ -7,6 +7,7 @@ All notable changes to the Fast Grade (local_fastgrade) plugin are documented he
 ### Fixed
 - Auto-marking and Instant Feedback no longer treat a correct negative answer as the opposite of a negative key point. A key point such as "Never stands directly behind an animal" is now covered by "I never stand right behind them"; before, it was shown as "mentioned, but says the opposite" and the answer lost credit. Saying the opposite ("I always stand directly behind the animal") is still flagged.
 - Both engines (browser and server) are fixed and tested against the same shared cases (88 browser cases, all passing).
+- Maths marking now checks working written in an unknown other than x, such as "D = 450 / 10" for a drench dose. Before, a capital letter such as D (which the maths engine keeps as a name of its own) made every line look correct and the final answer read "no solutions", so a wrong answer could be passed. Messages now use the student's own letter ("the line before gives D = 45").
 
 No settings change and nothing to do after upgrading.
 
